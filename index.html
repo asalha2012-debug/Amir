@@ -200,6 +200,16 @@ button.cp-del:hover{background:#fdecee;color:#e5484d}
 .cp-mus button{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px 0 8px;border:0;border-radius:999px;background:#f6f2fd;color:#4a3f5c;font:600 17px Fredoka,sans-serif;cursor:pointer}
 .cp-mus button img.e3{width:30px;height:30px}
 .cp-mus button[aria-checked="true"]{background:linear-gradient(135deg,#8d5ce0,#5a2a9b);color:#fff;box-shadow:0 10px 22px -10px rgba(90,42,155,.7)}
+.cp-vol{display:flex;align-items:center;gap:10px;margin-top:16px;padding:8px 18px 8px 16px;border-radius:999px;background:#f6f2fd;width:max-content;max-width:100%}
+.cp-vol[data-off]{opacity:.45}
+.cp-vl{font:600 17px Fredoka,sans-serif;color:#4a3f5c;margin-right:4px}
+.cp-vol button{width:48px;height:48px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px -6px rgba(90,42,155,.4)}
+.cp-vol button img.e3{width:30px;height:30px}.cp-vol button:active{transform:scale(.92)}
+.cp-bars{display:flex;align-items:flex-end;gap:4px;height:46px;padding:0 4px}
+.cp-bars i{display:block;width:9px;border-radius:5px;background:#e2d8f5;transition:background .2s}
+.cp-bars i.on{background:linear-gradient(180deg,#8d5ce0,#5a2a9b)}
+.cp-vol b{min-width:26px;text-align:center;font:600 22px Fredoka,sans-serif;color:#2a1450}
+@media(max-width:700px){.cp-vl{display:none}.cp-vol{gap:6px;padding:6px 12px}.cp-bars i{width:7px}}
 .cp-ft{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:920px;margin:0 auto;padding:16px 22px 20px;background:#fff;box-shadow:0 -18px 30px -24px rgba(42,20,80,.35)}
 .cp-tot{font:700 16px Nunito,sans-serif;color:#8a8496}.cp-tot b{color:#2a1450;font:600 20px Fredoka,sans-serif}
 .cp-go{display:flex;align-items:center;gap:10px;height:60px;padding:0 34px 0 26px;border:0;border-radius:999px;background:linear-gradient(135deg,#8d5ce0,#5a2a9b);color:#fff;font:600 22px Fredoka,sans-serif;cursor:pointer;box-shadow:0 16px 34px -14px rgba(90,42,155,.8)}
@@ -1390,7 +1400,7 @@ function tvStop(){GT++;TV.run=false;TV.idle=false;TV.nap=false;tvMicOff();if(typ
 /* escucha palabras y devuelve lo que entendió (en minúsculas y sin tildes).
    test: si lo que va entendiendo ya trae la palabra esperada, termina en ese instante.
    final: charla libre (frases más largas): espera un poco más de silencio antes de dar la frase por terminada. */
-function hearText(ms,test,final){return new Promise(res=>{
+function hearText(ms,test,final,hold){return new Promise(res=>{
   const tok=GT;let done=false,txt='',raw='',endT=0,accA='',accB='',snap=[];const gate=performance.now();
   const E=SR&&!TV.noSR?earStart(false):null;
   const fin=()=>{if(done)return;done=true;clearTimeout(to);clearTimeout(endT);clearInterval(ck);clearTimeout(rdy);
@@ -1411,12 +1421,20 @@ function hearText(ms,test,final){return new Promise(res=>{
     if(performance.now()-gate<ECHO_MS){take();return}   /* cola de la voz del bot */
     const r=read(),s=norm(accA+' '+r.a).replace(/\s+/g,' ').trim();if(!s)return;
     txt=s;raw=(accB+' '+r.b).replace(/\s+/g,' ').trim();
-    if(test&&test(s)){fin();return}   /* ¡la palabra esperada! el bot sigue ya */
+    const p1=norm(raw);if(test&&test(s,p1)){fin();return}   /* ¡la palabra esperada! el bot sigue ya */
     const R=E.res,last=R&&R.length&&R[R.length-1].isFinal;
-    clearTimeout(endT);endT=setTimeout(fin,final?(last?1100:2000):(last?650:1100))}})}   /* fin de la frase: una pausa corta */
-async function hear(opts,ms){const keys=Object.keys(opts);
-  const find=t=>{let best=null,bi=1e9;for(const k of keys){const m=opts[k].exec(t);if(m&&m.index<bi){bi=m.index;best=k}}return best};
-  const t=await hearText(ms,x=>find(x)==='ok'||(!('ok'in opts)&&!!find(x)));return{k:find(t),t}}
+    clearTimeout(endT);endT=setTimeout(fin,hold&&hold(s,p1)?1800:final?(last?1100:2000):(last?650:1100))}})}   /* fin de la frase: una pausa corta */
+async function hear(opts,ms,J){const keys=Object.keys(opts);
+  const find=J?J.find:t=>{let best=null,bi=1e9;for(const k of keys){const m=opts[k].exec(t);if(m&&m.index<bi){bi=m.index;best=k}}return best};
+  const t=await hearText(ms,(x,p)=>find(x,p)==='ok'||(!('ok'in opts)&&!!find(x,p)),false,J&&J.hold);return{k:find(t,norm(lastRaw)),t}}
+/* contar: el niño dice «uno, dos, tres, cuatro»… vale el ÚLTIMO número al que llegó (no el primero que se oyó).
+   «1234» o «1 2 3 4» también sirven. Mientras va contando y aún no llega, se le espera un poco más entre número y número. */
+const NUMV={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
+const numsOf=t=>{const o=[];for(const w of(t||'').match(/\d+|[a-z]+/g)||[]){
+  if(/^\d+$/.test(w)){if(w==='10')o.push(10);else for(const c of w)o.push(+c)}else if(w in NUMV)o.push(NUMV[w])}return o};
+const lastNum=t=>{const o=numsOf(t);return o.length?o[o.length-1]:null};
+const countJudge=n=>({find:(s,p)=>{const a=lastNum(p),b=lastNum(s);if(a===n||b===n)return'ok';return a!=null||b!=null?'no':null},
+  hold:(s,p)=>{const a=lastNum(p);return a!=null&&a<n}});
 /* escucha cualquier sonido (un grito, un aplauso, un «muuu»): mide el volumen, no las palabras.
    Empieza a contar desde el primer instante: el ruido de la sala se va midiendo mientras tanto. */
 async function micOpen(){if(MIC)return MIC;const md=navigator.mediaDevices;if(!md||!md.getUserMedia||!actx)return null;
@@ -1472,7 +1490,7 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
     /* primera frase de cada juego: la dice el mismo bot que va a hacer la primera pregunta */
     async intro(b,t,act){const l=g.lead;g.lead=null;await g.say(b,l?l+' '+t:t,act||'saltar')},
     pre(b,...ts){for(const t of ts)preload(b,t)},
-    async hear(o,ms=HEAR_MS){chk();g.turn=null;const r=await hear(o,ms);chk();g.said=0;return r},
+    async hear(o,ms=HEAR_MS,J){chk();g.turn=null;const r=await hear(o,ms,J);chk();g.said=0;return r},
     async any(ms=7000){chk();g.turn=null;const t=await hearText(ms,x=>x.length>1);chk();g.said=0;return !!t},
     async sound(ms=6500){chk();g.turn=null;const h=await hearSound(ms);chk();g.said=0;return h},
     async pause(ms){chk();g.turn=null;await wait(ms);chk();g.said=0},
@@ -1497,18 +1515,18 @@ const kw=(t,hex)=>hex?`<div class="kw" style="--c:${hex};--c2:${hex}99;--cs:${he
    q: lo que dice antes de que el niño conteste; ok: la respuesta correcta; wrong: respuestas equivocadas que se reconocen;
    reveal(): muestra la respuesta en el lienzo; yes: la celebración; fix: la respuesta correcta dicha con cariño;
    word: lo que el niño repite. Si no acierta, el bot insiste hasta 2 veces más y luego sigue. */
-async function quiz(g,b,{q,ok,wrong,reveal,yes,fix,word,end=true,fail}){
+async function quiz(g,b,{q,ok,wrong,reveal,yes,fix,word,end=true,fail,judge}){
   const last=(t,a)=>end?g.close(t,a):g.say(b,t,a);   /* cierre: si la pregunta termina aquí, lo dice el bot que sigue */
   for(const[t,a]of q)await g.say(b,t,a);
   g.pre(b,yes,fix,'Mmm… casi. '+fix,`Dilo conmigo: ¡${word}!`,`Una vez más… ¡${word}!`,'¡Buen intento! Seguimos.');
-  const r=await g.hear(wrong?{ok,no:wrong}:{ok});
+  const r=await g.hear(wrong?{ok,no:wrong}:{ok},HEAR_MS,judge);
   if(reveal)Promise.resolve().then(reveal).catch(()=>{});   /* el lienzo muestra la respuesta mientras el bot ya habla */
   if(r.k==='ok'){g.cheer();g.momo('emocionado','aplaudir','👏✨');await last(yes,'celebrar');return true}
   await g.say(b,(r.k?'Mmm… casi. ':'')+fix,'senalar');
   for(let t=0;t<2;t++){
     await g.say(b,t?`Una vez más… ¡${word}!`:`Dilo conmigo: ¡${word}!`,'asentir');
-    const r2=await g.hear({ok});
-    if(r2.k){g.cheer();g.momo('emocionado','aplaudir','👏');await last(pick(BIEN),'celebrar');return true}}
+    const r2=await g.hear({ok},HEAR_MS,judge);
+    if(r2.k==='ok'){g.cheer();g.momo('emocionado','aplaudir','👏');await last(pick(BIEN),'celebrar');return true}}
   g.momo('enamorado','abrazar','💜');
   if(fail)await fail();else await last('¡Buen intento! Seguimos.','asentir');return false}
 
@@ -1574,7 +1592,7 @@ async function gContar(g){const T='🔢 A contar',L=g.lv,[lo,hi]=L===1?[1,3]:L==
     if(L<3){await g.say(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,'senalar');await together()}
     else{for(let i=0;i<n;i++)g.lit(i);await g.say(b,`Mira ${cu} ${pl}… ¡Cuéntalos tú!`,'senalar')}
     await quiz(g,b,{q:[[q,'pensar']],ok:NUMRE[n],wrong:ANYNUM,
-      reveal:()=>g.add(`<div class="kn">${n}</div>`),yes:`¡Siii! ¡${hay}!`,fix:`${hay}.`,word:NUMW[n],
+      reveal:()=>g.add(`<div class="kn">${n}</div>`),yes:`¡Siii! ¡${hay}!`,fix:`${hay}.`,word:NUMW[n],judge:countJudge(n),
       fail:L===3?async()=>{g.dim();await g.say(b,'Contemos juntos…','senalar');await together();await g.close(`¡${hay}!`)}:null})}}
 
 /* ---------- 3. grande y chiquito ----------
@@ -1709,12 +1727,21 @@ async function gDistinto(g){const T='🔍 ¿Cuál es diferente?',L=g.lv,N=L+2,li
 
 /* ---------- música de fondo para el baile ----------
    Canciones originales que el mismo navegador toca (Web Audio): gratis, sin licencias, sin descargar nada y sin internet.
-   Se elige en el menú 🎵 de arriba. Mientras un bot habla la música baja, y se apaga antes de escuchar los aplausos. */
+   Se elige en la configuración ⚙️ (con su volumen). Mientras un bot habla la música baja, y se apaga antes de escuchar los aplausos. */
 const MUSICS=[{k:'fiesta',e:'🎉',t:'Fiesta',s:'Alegre y saltarina'},{k:'tropical',e:'🌴',t:'Tropical',s:'Con marimba'},
   {k:'tambores',e:'🥁',t:'Tambores',s:'Mucho ritmo'},{k:'robots',e:'🤖',t:'Robots',s:'Electrónica'},
   {k:'cajita',e:'🎠',t:'Cajita musical',s:'Suave y tranquila'},{k:'no',e:'🔇',t:'Sin música',s:'Bailar en silencio'}];
 try{const v=localStorage.getItem('kidsMusic');if(MUSICS.some(x=>x.k===v))TV.mus=v}catch(e){}
 if(!TV.mus)TV.mus='fiesta';
+/* volumen de la música: 1 a 10 (se guarda en el aparato). 5 ya suena más fuerte que antes; 10 es el máximo sin que se distorsione */
+try{const v=+localStorage.getItem('kidsMusVol');if(v>=1&&v<=10)TV.mvol=v}catch(e){}
+if(!TV.mvol)TV.mvol=7;
+const mvolF=()=>.35*Math.pow(TV.mvol/5,1.6)*2.4;   /* 1→0.06 · 5→0.84 · 7→1.4 · 10→2.5 */
+let MCOMP=null;   /* limitador: deja subir el volumen sin que suene rasposo */
+const musOut=()=>{if(!MCOMP){MCOMP=actx.createDynamicsCompressor();MCOMP.threshold.value=-14;MCOMP.knee.value=6;MCOMP.ratio.value=12;MCOMP.attack.value=.003;MCOMP.release.value=.2;
+  const mk=actx.createGain();mk.gain.value=1.6;MCOMP.connect(mk);mk.connect(actx.destination)}return MCOMP};
+function musicVol(){const M=MUS;if(!M)return;M.vol=M.S.vol*mvolF();const t=actx.currentTime;
+  M.out.gain.cancelScheduledValues(t);M.out.gain.setValueAtTime(M.out.gain.value,t);M.out.gain.linearRampToValueAtTime(M.duck?M.vol*.4:M.vol,t+.15)}
 /* estilos: tempo, acordes (do, sol, la menor, fa), patrones de 16 pasos y timbres */
 const STY={
   fiesta:{bpm:124,vol:.3,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',bass:'x.x.x.x.x.x.x.x.',bw:'triangle',
@@ -1730,9 +1757,9 @@ const mf=m=>440*Math.pow(2,(m-69)/12);
 let MUS=null,NOISE=null;
 function noiseBuf(){if(NOISE)return NOISE;const n=actx.sampleRate,b=actx.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return NOISE=b}
 function musicStart(k,ms){musicStop(0);if(!actx||!STY[k])return;if(actx.state!=='running')actx.resume().catch(()=>{});
-  const S=STY[k],out=actx.createGain(),t0=actx.currentTime+.08,sp=60/S.bpm/4;out.connect(actx.destination);
-  out.gain.setValueAtTime(0,actx.currentTime);out.gain.linearRampToValueAtTime(S.vol,t0+.9);
-  const M={k,S,out,step:0,next:t0,vol:S.vol,duck:false};MUS=M;
+  const S=STY[k],out=actx.createGain(),t0=actx.currentTime+.08,sp=60/S.bpm/4,V=S.vol*mvolF();out.connect(musOut());
+  out.gain.setValueAtTime(0,actx.currentTime);out.gain.linearRampToValueAtTime(V,t0+.9);
+  const M={k,S,out,step:0,next:t0,vol:V,duck:false};MUS=M;
   const env=(t,peak,a,d)=>{const gn=actx.createGain();gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(peak,t+a);gn.gain.exponentialRampToValueAtTime(.0008,t+a+d);gn.connect(out);return gn};
   const tone=(t,f,dur,type,v)=>{
     if(type==='marimba'||type==='cajita'){const g1=env(t,v,.004,type==='cajita'?1.1:.35);
@@ -1933,6 +1960,9 @@ async function tvStart(){prime();
       <button class="cp-add"><span>+</span> Agregar tema</button>
       <h3>${em3('🎵')} Música del baile</h3>
       <div class="cp-mus" role="radiogroup">${MUSICS.map(m=>`<button role="radio" aria-checked="${m.k===TV.mus}" data-m="${m.k}">${em3(m.e)}<span>${escH(m.t)}</span></button>`).join('')}</div>
+      <div class="cp-vol"${TV.mus==='no'?' data-off':''}><span class="cp-vl">Volumen</span><button data-v="-1" aria-label="Bajar volumen">${em3('🔉')}</button>
+        <div class="cp-bars" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i${i<TV.mvol?' class="on"':''} style="height:${12+i*3.4}px"></i>`).join('')}</div>
+        <button data-v="1" aria-label="Subir volumen">${em3('🔊')}</button><b aria-live="polite">${TV.mvol}</b></div>
       <div class="cp-ft"><span class="cp-tot">Total: <b>${tot()} min</b></span>
         <button class="cp-go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Iniciar</button></div></div>`};
   const open=()=>{prime();if(TV.run||TV.idle||TV.nap||busy){interrupt();tvStop();boardHide(0)}musicStop(0);render();P.hidden=false;
@@ -1948,6 +1978,10 @@ async function tvStart(){prime();
       const r=P.querySelectorAll('.cp-row');r[r.length-1].scrollIntoView({block:'nearest',behavior:'smooth'});r[r.length-1].querySelector('select').focus();return}
     const m=t.closest('[data-m]');if(m){TV.mus=m.dataset.m;try{localStorage.setItem('kidsMusic',TV.mus)}catch(x){}render();
       if(TV.mus==='no')musicStop(300);else musicStart(TV.mus,7000);P.querySelector(`[data-m="${TV.mus}"]`).focus();return}
+    const v=t.closest('[data-v]');if(v){TV.mvol=Math.min(10,Math.max(1,TV.mvol+ +v.dataset.v));try{localStorage.setItem('kidsMusVol',TV.mvol)}catch(x){}
+      const V=P.querySelector('.cp-vol');V.querySelector('b').textContent=TV.mvol;V.querySelectorAll('.cp-bars i').forEach((e,i)=>e.classList.toggle('on',i<TV.mvol));
+      if(TV.mus!=='no'){if(MUS){musicVol();clearTimeout(MUS.to);const M=MUS;M.to=setTimeout(()=>{if(MUS===M)musicStop(800)},5000)}else musicStart(TV.mus,5000)}
+return}
     const row=t.closest('.cp-row');if(!row)return;const i=+row.dataset.i,x=TV.plan[i];
     const l=t.closest('[data-l]'),d=t.closest('[data-d]');
     if(l){x.l=+l.dataset.l;savePlan();render();P.querySelectorAll('.cp-row')[i].querySelector(`[data-l="${x.l}"]`).focus();return}
