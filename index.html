@@ -248,23 +248,29 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
 #board .bt.pill img.e3{width:34px;height:34px}
 /* los dibujitos de Momo también en 3D */
 .bubble.pict img.e3{width:44px;height:44px;vertical-align:middle;margin:0 1px}
-/* logo: «kids» debajo de fiebros, alineado a la derecha, en colores primarios */
-#logo{display:inline-flex;flex-direction:column;align-items:flex-end}
+/* logo: «kids» centrado debajo de fiebros, en colores primarios */
+#logo{display:inline-flex;flex-direction:column;align-items:center}
 #logo .kids{display:flex;margin-top:calc(var(--logo)*.06);font:600 calc(var(--logo)*.62)/1 Fredoka,sans-serif;letter-spacing:.02em}
 #logo .kids i{font-style:normal}#logo .kids i:nth-child(1){color:#e8262f}#logo .kids i:nth-child(2){color:#f6b500}#logo .kids i:nth-child(3){color:#1d63e0}#logo .kids i:nth-child(4){color:#e8262f}
 /* menú de juegos: arriba en el centro */
-#gm{position:absolute;top:calc(var(--top) - 4px);left:50%;transform:translateX(-50%);z-index:1660}
-#gmb{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px 0 8px;border:0;border-radius:999px;background:#fff;color:#2a1450;font:600 18px/1 Fredoka,sans-serif;white-space:nowrap;box-shadow:0 12px 30px -16px rgba(90,42,155,.5),inset 0 0 0 1.5px #efe9fa;transition:transform .15s,box-shadow .2s}
-#gmb:active{transform:scale(.97)}#gmb .gi img.e3{width:32px;height:32px;display:block}#gmb .gc{width:18px;height:18px;color:#8d5ce0;transition:transform .25s}
-#gm.open #gmb .gc{transform:rotate(180deg)}#gm.open #gmb{box-shadow:0 16px 36px -14px rgba(90,42,155,.55),inset 0 0 0 1.5px #d9ccf2}
-#gml{position:absolute;top:calc(100% + 10px);left:50%;width:max-content;min-width:270px;padding:8px;border-radius:24px;background:#fff;box-shadow:0 26px 60px -22px rgba(42,20,80,.45),inset 0 0 0 1.5px #efe9fa;display:grid;gap:2px;transform:translateX(-50%);transform-origin:top center;animation:gmIn .22s cubic-bezier(.3,1.4,.5,1)}
-#gml[hidden]{display:none}
+#menus{position:absolute;top:calc(var(--top) - 4px);left:50%;transform:translateX(-50%);z-index:1660;display:flex;gap:10px}
+.dd{position:relative}
+.dd>button{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px 0 8px;border:0;border-radius:999px;background:#fff;color:#2a1450;font:600 18px/1 Fredoka,sans-serif;white-space:nowrap;box-shadow:0 12px 30px -16px rgba(90,42,155,.5),inset 0 0 0 1.5px #efe9fa;transition:transform .15s,box-shadow .2s}
+.dd>button:active{transform:scale(.97)}.dd>button .gi img.e3{width:32px;height:32px;display:block}.dd>button .gc{width:18px;height:18px;color:#8d5ce0;transition:transform .25s}
+.dd.open>button .gc{transform:rotate(180deg)}.dd.open>button{box-shadow:0 16px 36px -14px rgba(90,42,155,.55),inset 0 0 0 1.5px #d9ccf2}
+.dd [role=listbox]{position:absolute;top:calc(100% + 10px);left:50%;width:max-content;min-width:270px;padding:8px;border-radius:24px;background:#fff;box-shadow:0 26px 60px -22px rgba(42,20,80,.45),inset 0 0 0 1.5px #efe9fa;display:grid;gap:2px;transform:translateX(-50%);transform-origin:top center;animation:gmIn .22s cubic-bezier(.3,1.4,.5,1)}
+.dd [role=listbox][hidden]{display:none}
 @keyframes gmIn{from{opacity:0;transform:translateX(-50%) translateY(-6px) scale(.96)}}
-#gml button{display:flex;align-items:center;gap:12px;padding:9px 14px 9px 10px;border:0;border-radius:16px;background:none;color:#2a1450;font:600 18px/1.1 Fredoka,sans-serif;text-align:left}
-#gml button img.e3{width:32px;height:32px;flex:none}#gml button span{flex:1}
-#gml button i{font-style:normal;color:var(--pur);opacity:0;font:700 16px Nunito,sans-serif}
-#gml button[aria-selected="true"]{color:var(--pur);background:#f6f2fd}#gml button[aria-selected="true"] i{opacity:1}
-#gml button:hover,#gml button:focus-visible{background:#f1ebfc;outline:none}
+.dd [role=listbox] button{display:flex;align-items:center;gap:12px;padding:9px 14px 9px 10px;border:0;border-radius:16px;background:none;color:#2a1450;font:600 18px/1.1 Fredoka,sans-serif;text-align:left}
+.dd [role=listbox] button img.e3{width:32px;height:32px;flex:none}.dd [role=listbox] button span{flex:1}
+.dd [role=listbox] button i{font-style:normal;color:var(--pur);opacity:0;font:700 16px Nunito,sans-serif}
+.dd [role=listbox] button[aria-selected="true"]{color:var(--pur);background:#f6f2fd}.dd [role=listbox] button[aria-selected="true"] i{opacity:1}
+.dd [role=listbox] button:hover,.dd [role=listbox] button:focus-visible{background:#f1ebfc;outline:none}
+/* nivel: el texto pequeño de la edad debajo del nombre */
+.dd [role=listbox] button small{display:block;font:600 13px/1.2 Nunito,sans-serif;color:#8a8496;margin-top:2px}
+/* en los juegos el lienzo no muestra el nombre del juego (ya está en el menú de arriba) */
+#board.kidb .bt{display:none}
+.kid .kar{font:600 60px/1 Fredoka,sans-serif;color:#b9a3ea}
 </style>
 </head>
 <body>
@@ -274,7 +280,7 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
 </header>
 <main id="stage">
   <p class="hint" id="hint"></p>
-  <div id="gm"><button id="gmb" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir juego"><span class="gi"></span><span class="gl"></span><svg class="gc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="gml" role="listbox" hidden></div></div>
+  <div id="menus"><div id="gm" class="dd"><button id="gmb" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir juego"><span class="gi"></span><span class="gl"></span><svg class="gc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="gml" role="listbox" hidden></div></div><div id="lv" class="dd"><button id="lvb" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir nivel"><span class="gi"></span><span class="gl"></span><svg class="gc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="lvl" role="listbox" hidden></div></div></div>
   <section id="board" aria-live="polite"><h2 class="bt"></h2><div class="bw"><div class="bi"></div></div><div class="bd"></div></section>
   <div id="ctl">
     <button id="mic" aria-label="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span><span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></button>
@@ -1362,7 +1368,7 @@ async function hearSound(ms){prime();const tok=GT;
 const hold=()=>{for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4};
 const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
   const slideEl=()=>bi.querySelector('.slide:last-child');let ti=Math.random()<.5?0:1;
-  const g={tok,chk,lead:null,said:0,
+  const g={tok,chk,lead:null,said:0,lv:TV.lvl||1,
     /* el turno pasa de Pipo a Niko y de Niko a Pipo en cada pregunta */
     next(){ti^=1;return ti?NIKO:PIPO},
     async say(b,t,act,face){chk();const gap=380-(performance.now()-g.said);if(gap>0)await wait(gap);   /* pausa solo entre dos frases seguidas */
@@ -1420,60 +1426,101 @@ async function quiz(g,b,{q,ok,wrong,reveal,yes,fix,word}){
   g.momo('enamorado','abrazar','💜');
   await g.say(b,'¡Buen intento! Seguimos.','asentir');return false}
 
-/* ---------- 1. colores ---------- */
+/* ================= niveles =================
+   Cada juego tiene 3 niveles (se eligen en el menú de la derecha):
+   1 · Fácil   — pocas opciones y, cuando se puede, el bot ofrece dos respuestas para elegir.
+   2 · Medio   — la pregunta abierta, con más variedad.
+   3 · Difícil — más cosas, números más grandes y retos que hay que pensar. */
+const LEVELS=[{k:1,e:'🌱',t:'Fácil'},{k:2,e:'🌿',t:'Medio'},{k:3,e:'🌳',t:'Difícil'}];
+try{const v=+localStorage.getItem('kidsLevel');if(v>=1&&v<=3)TV.lvl=v}catch(e){}
+if(!TV.lvl)TV.lvl=1;
+const or2=(a,b)=>Math.random()<.5?`${a}… o ${b}`:`${b}… o ${a}`;   /* «¿rojo… o azul?» en orden al azar */
+
+/* ---------- 1. colores ----------
+   N1: rojo, azul y amarillo, con dos opciones · N2: 4 colores, pregunta abierta · N3: 8 colores, pregunta abierta */
 const COL={
   rojo:{f:'roja',hex:'#e5484d',re:/\broj[oa]s?\b/,it:[['🍎','la manzana','f'],['🍓','la fresa','f'],['🚒','el camión de bomberos','m'],['🎈','el globo','m']]},
   azul:{f:'azul',hex:'#2f7ff0',re:/\bazul(es)?\b/,it:[['🐳','la ballena','f'],['💧','la gotica de agua','f'],['🧢','la gorra','f'],['🌊','la ola','f']]},
   amarillo:{f:'amarilla',hex:'#e8a900',re:/\bamarill[oa]s?\b/,it:[['🍌','el banano','m'],['🌻','el girasol','m'],['🐥','el pollito','m'],['🌟','la estrella','f']]},
-  verde:{f:'verde',hex:'#21a65a',re:/\bverdes?\b/,it:[['🐸','la rana','f'],['🐢','la tortuga','f'],['🦖','el dinosaurio','m'],['🥦','el brócoli','m']]}};
-async function gColores(g){const T='🎨 Colores';
-  const cs=shuf(Object.keys(COL)).slice(0,3);
-  for(let k=0;k<cs.length;k++){const c=cs[k],[e,n,gn]=pick(COL[c].it),adj=gn==='f'?COL[c].f:c,b=g.next();
-    const wrong=new RegExp(Object.keys(COL).filter(x=>x!==c).map(x=>COL[x].re.source).join('|'));
+  verde:{f:'verde',hex:'#21a65a',re:/\bverdes?\b/,it:[['🐸','la rana','f'],['🐢','la tortuga','f'],['🦖','el dinosaurio','m'],['🥦','el brócoli','m']]},
+  naranja:{f:'naranja',hex:'#f57c00',re:/\bnaranjas?\b/,it:[['🍊','la mandarina','f'],['🥕','la zanahoria','f'],['🎃','la calabaza','f']]},
+  morado:{f:'morada',hex:'#7b3fc4',re:/\b(morad[oa]s?|violeta|lila)\b/,it:[['🍆','la berenjena','f'],['☂️','el paraguas','m'],['💜','el corazón','m']]},
+  rosado:{f:'rosada',hex:'#e8559a',re:/\b(rosad[oa]s?|rosa)\b/,it:[['🐷','el cerdito','m'],['🌸','la flor','f'],['🦩','el flamenco','m']]},
+  cafe:{w:'café',f:'café',hex:'#8a5a3c',re:/\b(cafe|marron)\b/,it:[['🐻','el oso','m'],['🌰','la castaña','f'],['🥥','el coco','m']]}};
+const colW=(c,gn)=>gn==='f'?COL[c].f:(COL[c].w||c);
+async function gColores(g){const T='🎨 Colores',L=g.lv;
+  const pool=L===1?['rojo','azul','amarillo']:L===2?['rojo','azul','amarillo','verde']:Object.keys(COL);
+  const cs=shuf(pool).slice(0,3);
+  for(let k=0;k<cs.length;k++){const c=cs[k],[e,n,gn]=pick(COL[c].it),adj=colW(c,gn),b=g.next();
+    const others=pool.filter(x=>x!==c),wrong=new RegExp(Object.keys(COL).filter(x=>x!==c).map(x=>COL[x].re.source).join('|'));
     await g.show(T,row(it(e,0,200)));
-    if(!k)await g.intro(b,'¡Juguemos a los colores! Yo te muestro algo… y tú me dices su color.');
-    await quiz(g,b,{q:[[`Mira… ${n}.`,'senalar'],['¿De qué color es?','pensar']],ok:COL[c].re,wrong,
+    if(!k)await g.intro(b,L===1?'¡Juguemos a los colores! Yo te muestro algo… y tú me dices su color.':L===2?'¡Juguemos a los colores! Mira bien… y dime su color.':'¡Colores difíciles! Hay muchos colores nuevos… ¡a ver si los sabes!');
+    await quiz(g,b,{q:[[`Mira… ${n}.`,'senalar'],[L===1?`¿Es ${or2(adj,colW(pick(others),gn))}?`:'¿De qué color es?','pensar']],ok:COL[c].re,wrong,
       reveal:()=>{g.lit(0);g.add(kw(adj,COL[c].hex))},yes:`¡Siii! ¡Es ${adj}!`,fix:`Es ${adj}.`,word:adj})}
-  if(Math.random()<.6){const c=cs[0],b=g.next();
+  if(L>1&&Math.random()<.6){const c=cs[0],b=g.next();
     await g.show(T,row(it('🔍',0,170)+`<span class="kdot" style="--c:${COL[c].hex}"></span>`));
     g.momo('emocionado','asomarse','👀');
-    await g.say(b,`¡Un reto! Busca algo ${c} en tu casa… y muéstraselo a Momo.`,'saltar');
+    await g.say(b,`¡Un reto! Busca algo ${COL[c].w||c} en tu casa… y muéstraselo a Momo.`,'saltar');
     await g.any(11000);
     g.momo('enamorado','abrazar','🥰');
     await g.say(b,'¿Lo encontraste? ¡Qué bonito!','celebrar')}}
 
-/* ---------- 2. contar ---------- */
+/* ---------- 2. contar ----------
+   N1: 1 a 3, contando juntos · N2: 2 a 5, contando juntos · N3: 5 a 8, el niño cuenta solito (si no acierta, cuentan juntos) */
 const CNT=[['🦆','patito','patitos','m'],['⭐','estrella','estrellas','f'],['🍎','manzana','manzanas','f'],['🐟','pececito','pececitos','m'],['🎈','globo','globos','m'],['🐞','mariquita','mariquitas','f'],['🚗','carrito','carritos','m']];
-const NUMW=['cero','uno','dos','tres','cuatro','cinco'],NUMRE=[null,/\b(1|un|uno|una)\b/,/\b(2|dos)\b/,/\b(3|tres)\b/,/\b(4|cuatro)\b/,/\b(5|cinco)\b/];
+const NUMW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho'];
+const NUMRE=[null,/\b(1|un|uno|una)\b/,/\b(2|dos)\b/,/\b(3|tres)\b/,/\b(4|cuatro)\b/,/\b(5|cinco)\b/,/\b(6|seis)\b/,/\b(7|siete)\b/,/\b(8|ocho)\b/];
 const ANYNUM=/\b(\d+|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/;
-async function gContar(g){const T='🔢 A contar',items=shuf(CNT);
-  for(let k=0;k<3;k++){const[e,,pl,gn]=items[k],f=gn==='f',n=[2,3,4][k]+(Math.random()<.5?1:0),b=g.next();
+async function gContar(g){const T='🔢 A contar',items=shuf(CNT),L=g.lv;
+  const R=L===1?[[1,2],[2,3],[2,3]]:L===2?[[2,3],[3,4],[4,5]]:[[5,6],[6,7],[7,8]];
+  for(let k=0;k<3;k++){const[e,sg,pl,gn]=items[k],f=gn==='f',n=R[k][Math.random()<.5?0:1],b=g.next();
     const cu=f?'cuántas':'cuántos',nums=Array.from({length:n},(_,i)=>i===0?(f?'¡Una!':'¡Uno!'):`¡${cap1(NUMW[i+1])}!`);
-    g.pre(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,...nums,`¿${cap1(cu)} ${pl} hay?`);
-    await g.show(T,row(Array.from({length:n},(_,i)=>it(e,i,n>4?120:145)).join('')));g.dim();
-    if(!k)await g.intro(b,'¡Vamos a contar! Cuenta conmigo… en voz alta.');
-    await g.say(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,'senalar');
-    for(let i=0;i<n;i++){g.lit(i);await g.say(b,nums[i],'asentir')}
-    await quiz(g,b,{q:[[`¿${cap1(cu)} ${pl} hay?`,'pensar']],ok:NUMRE[n],wrong:ANYNUM,
-      reveal:()=>g.add(`<div class="kn">${n}</div>`),yes:`¡Siii! ¡Hay ${NUMW[n]} ${pl}!`,fix:`Hay ${NUMW[n]} ${pl}.`,word:NUMW[n]})}}
+    const hay=n===1?`Hay ${f?'una':'un'} ${sg}`:`Hay ${NUMW[n]} ${pl}`,q=`¿${cap1(cu)} ${pl} hay?`;
+    g.pre(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,...nums,q);
+    const half=n>5?Math.ceil(n/2):n,sz=n>5?115:n>4?120:145,its=Array.from({length:n},(_,i)=>it(e,i,sz));
+    await g.show(T,n>5?row(its.slice(0,half).join(''))+row(its.slice(half).join('')):row(its.join('')));g.dim();
+    const together=async()=>{for(let i=0;i<n;i++){g.lit(i);await g.say(b,nums[i],'asentir')}};
+    if(!k)await g.intro(b,L<3?'¡Vamos a contar! Cuenta conmigo… en voz alta.':'¡A contar! Ahora tú cuentas solito… ¡yo te escucho!');
+    if(L<3){await g.say(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,'senalar');await together()}
+    else{for(let i=0;i<n;i++)g.lit(i);await g.say(b,`Mira ${cu} ${pl}… ¡Cuéntalos tú!`,'senalar')}
+    const ok=await quiz(g,b,{q:[[q,'pensar']],ok:NUMRE[n],wrong:ANYNUM,
+      reveal:()=>g.add(`<div class="kn">${n}</div>`),yes:`¡Siii! ¡${hay}!`,fix:`${hay}.`,word:NUMW[n]});
+    if(L===3&&!ok){g.dim();await g.say(b,'Contemos juntos…','senalar');await together()}}}
 
-/* ---------- 3. grande y chiquito ---------- */
+/* ---------- 3. grande y chiquito ----------
+   N1: grande o chiquito · N2: grande, mediano o chiquito · N3: ¿cuál es más grande de verdad? (dos animales del mismo tamaño en la pantalla) */
 const GC=['🐘','🐻','🐶','🐱','🐰','🦁','🐥'];
-const GRANDE=/\b(grande\w*|gigante|enorme|grandot\w*)\b/,CHIQUI=/\b(chiqu\w*|pequen\w*|chico|chiqui\w*|bebe|mini)\b/;
-async function gGrande(g){const T='🐘 Grande y chiquito',an=shuf(GC);
-  let b=g.next();
-  await g.show(T,row(it(an[0],0,240)+it(an[0],1,85),'base'));
-  await g.intro(b,'¡Grande… y chiquito! Mira bien.');
+const GRANDE=/\b(grande\w*|gigante|enorme|grandot\w*)\b/,CHIQUI=/\b(chiqu\w*|pequen\w*|chico|chiqui\w*|bebe|mini)\b/,MEDIANO=/\b(median\w*|normal|mas o menos|regular)\b/;
+const REAL=[[['🐘','el elefante',/\belefant\w*/],['🐭','el ratón',/\b(raton\w*|ratic\w*)/]],[['🦒','la jirafa',/\bjiraf\w*/],['🐰','el conejo',/\bconej\w*/]],
+  [['🐳','la ballena',/\bballen\w*/],['🐟','el pez',/\b(pez|pescad\w*|peces|pececit\w*)/]],[['🐻','el oso',/\bos[oi]\w*/],['🐝','la abeja',/\babej\w*/]],
+  [['🐄','la vaca',/\bvac\w*/],['🐥','el pollito',/\bpoll\w*/]],[['🦁','el león',/\bleon\w*/],['🐱','el gato',/\bgat\w*/]],[['🐴','el caballo',/\bcaball\w*/],['🐞','la mariquita',/\bmariquit\w*/]]];
+async function gGrande(g){const T='🐘 Grande y chiquito',an=shuf(GC),L=g.lv;let b=g.next();
+  if(L===3){const ps=shuf(REAL).slice(0,3);
+    for(let k=0;k<ps.length;k++){const p=shuf(ps[k]),big=Math.random()<.6,big1=ps[k][0],sm1=ps[k][1],ans=big?big1:sm1,oth=big?sm1:big1;
+      if(k)b=g.next();
+      await g.show(T,row(it(p[0][0],0,170)+it(p[1][0],1,170),'base'));
+      if(!k)await g.intro(b,'¡Grande y chiquito! Ahora piensa… ¿cuál es más grande de verdad?');
+      await quiz(g,b,{q:[[`¿Cuál es más ${big?'grande':'chiquito'}… ${p[0][1]}… o ${p[1][1]}?`,'pensar']],ok:ans[2],wrong:oth[2],
+        reveal:()=>g.lit(p.indexOf(ans),true),yes:`¡Siii! ¡${cap1(ans[1])}!`,fix:`Es ${ans[1]}.`,word:ans[1].split(' ').pop()});
+      g.momo(big?'sorpresa':'enamorado',big?'estirarse':'abrazar',big?'😮':'🥰')}
+    return}
+  const S=L===1?[240,85]:[240,150,80],W={240:'grande',150:'mediano',85:'chiquito',80:'chiquito'};
+  await g.show(T,row(S.map((s,i)=>it(an[0],i,s)).join(''),'base'));
+  await g.intro(b,L===1?'¡Grande… y chiquito! Mira bien.':'¡Grande, mediano… y chiquito! Mira bien.');
   g.lit(0,true);await g.say(b,'Este es grande… ¡grandote!','celebrar');
-  g.lit(1,true);await g.say(b,'Y este es chiquito… chiquitico.','asentir');
-  for(let k=1;k<=3;k++){const e=an[k],s=shuf([240,85]),t=Math.random()<.5?0:1,big=s[t]===240;
+  if(L>1){g.lit(1,true);await g.say(b,'Este es mediano.','asentir')}
+  g.lit(S.length-1,true);await g.say(b,'Y este es chiquito… chiquitico.','asentir');
+  for(let k=1;k<=3;k++){const e=an[k],s=shuf(S),t=Math.floor(Math.random()*s.length),ans=W[s[t]];
     if(k>1)b=g.next();   /* la primera pregunta la hace el mismo que explicó */
-    await g.show(T,row(it(e,0,s[0])+it(e,1,s[1]),'base'));g.lit(t,true);
-    await quiz(g,b,{q:[['Y este… ¿es grande o chiquito?','senalar']],ok:big?GRANDE:CHIQUI,wrong:big?CHIQUI:GRANDE,
-      yes:big?'¡Siii! ¡Es grande!':'¡Siii! Es chiquito, chiquitico.',fix:big?'Mira… es grande. ¡Grandote!':'Mira… es chiquito. ¡Chiquitico!',word:big?'grande':'chiquito'});
-    g.momo(big?'sorpresa':'enamorado',big?'estirarse':'abrazar',big?'😮':'🥰')}}
+    await g.show(T,row(s.map((x,i)=>it(e,i,x)).join(''),'base'));g.lit(t,true);
+    const RE={grande:GRANDE,mediano:MEDIANO,chiquito:CHIQUI},wrong=new RegExp(Object.keys(RE).filter(x=>x!==ans).map(x=>RE[x].source).join('|'));
+    await quiz(g,b,{q:[[L===1?'Y este… ¿es grande o chiquito?':'Y este… ¿es grande, mediano… o chiquito?','senalar']],ok:RE[ans],wrong,
+      yes:ans==='grande'?'¡Siii! ¡Es grande!':ans==='mediano'?'¡Siii! Es mediano.':'¡Siii! Es chiquito, chiquitico.',
+      fix:ans==='grande'?'Mira… es grande. ¡Grandote!':ans==='mediano'?'Mira… es mediano. Ni grande… ni chiquito.':'Mira… es chiquito. ¡Chiquitico!',word:ans});
+    g.momo(ans==='grande'?'sorpresa':'enamorado',ans==='grande'?'estirarse':'abrazar',ans==='grande'?'😮':'🥰')}}
 
-/* ---------- 4. emociones con Momo ---------- */
+/* ---------- 4. emociones con Momo ----------
+   N1: feliz o triste · N2: 5 emociones, con dos opciones · N3: 5 emociones, pregunta abierta */
 const EMOS={feliz:{w:'feliz',e:'😊',re:/\b(feliz|contento|contenta|alegre|riendo|sonri\w*)\b/},
   triste:{w:'triste',e:'😢',re:/\b(triste|llor\w*)\b/},
   sorpresa:{w:'sorprendido',e:'😮',re:/\b(sorpren\w*|asombr\w*|wow|guau)\b/},
@@ -1492,21 +1539,32 @@ const REACT={
     g.mface('sorpresa','😮⏰',3000);await g.say(b,h?'¡Se despertó! ¡Qué aplausos!':'¡Se despertó!','celebrar')},
   asustado:async(g,b)=>{await g.say(b,'No pasa nada, Momo. Digamos juntos: ¡tranquilo, Momo!','asentir');await g.any();
     g.mface('feliz','💜',3000);await g.say(b,'Ya está tranquilo. ¡Gracias!','celebrar')}};
-async function gEmociones(g){const T='💜 ¿Cómo está Momo?',ks=shuf(['triste',pick(['feliz','sorpresa','dormido','asustado'])]);
-  for(let i=0;i<ks.length;i++){const k=ks[i],E=EMOS[k],A=EMOS[ALT[k]],two=shuf([E,A]),b=g.next();
+async function gEmociones(g){const T='💜 ¿Cómo está Momo?',L=g.lv;
+  const ks=L===1?shuf(['triste','feliz']):L===2?shuf(['triste',pick(['feliz','sorpresa','dormido','asustado'])]):shuf(Object.keys(EMOS)).slice(0,3);
+  for(let i=0;i<ks.length;i++){const k=ks[i],E=EMOS[k],A=EMOS[ALT[k]],b=g.next();
+    const wrong=new RegExp(Object.keys(EMOS).filter(x=>x!==k).map(x=>EMOS[x].re.source).join('|'));
     await g.show(T,row('<span class="kq">?</span>'));
-    g.mface(k,E.e,30000);   /* Momo hace su carita mientras el bot habla */
-    if(!i)await g.intro(b,'¡Miremos a Momo! Tú me dices cómo se siente.','senalar');else await g.pause(700);
-    await quiz(g,b,{q:[[`¿Cómo está Momo? ¿${two[0].w}… o ${two[1].w}?`,'pensar']],ok:E.re,wrong:A.re,
+    g.mface(k,L===3?'💭':E.e,30000);   /* Momo hace su carita mientras el bot habla (en el nivel 3 sin pista en la burbuja) */
+    if(!i)await g.intro(b,L===3?'¡Miremos a Momo! Mira bien su carita… y dime cómo se siente.':'¡Miremos a Momo! Tú me dices cómo se siente.','senalar');else await g.pause(700);
+    await quiz(g,b,{q:[[L===3?'¿Cómo se siente Momo?':`¿Cómo está Momo? ¿${or2(E.w,A.w)}?`,'pensar']],ok:E.re,wrong,
       reveal:()=>g.show(T,row(it(E.e,0,190))+kw(E.w)),yes:`¡Siii! Momo está ${E.w}.`,fix:`Momo está ${E.w}. ¿Ves su carita?`,word:E.w});
     await REACT[k](g,b)}}
 
-/* ---------- 5. animales ---------- */
+/* ---------- 5. animales ----------
+   N1: 5 animales de la casa y la granja · N2: más animales · N3: adivinanza: el bot hace el sonido y el niño dice quién es */
 const ANI=[['🐄','la vaca',/\bvac\w*\b/,'¡Muuuu!'],['🐶','el perro',/\b(perr\w*|guau)\b/,'¡Guau, guau!'],['🐱','el gato',/\b(gat\w*|miau)\b/,'¡Miau, miau!'],
-  ['🦆','el pato',/\b(pat[oi]\w*|cua)\b/,'¡Cua, cua!'],['🐑','la oveja',/\b(ovej\w*|bee+)\b/,'¡Beeee!'],['🐥','el pollito',/\b(poll\w*|pio)\b/,'¡Pío, pío!'],
-  ['🦁','el león',/\bleon\w*\b/,'¡Grrrr!'],['🐸','la rana',/\b(ran\w*|sapo|croa\w*)\b/,'¡Croac, croac!']];
-async function gAnimales(g){const T='🐮 Animales',list=shuf(ANI).slice(0,3);
+  ['🦆','el pato',/\b(pat[oi]\w*|cua)\b/,'¡Cua, cua!'],['🐥','el pollito',/\b(poll\w*|pio)\b/,'¡Pío, pío!'],
+  ['🐑','la oveja',/\b(ovej\w*|bee+)\b/,'¡Beeee!'],['🦁','el león',/\bleon\w*\b/,'¡Grrrr!'],['🐸','la rana',/\b(ran\w*|sapo|croa\w*)\b/,'¡Croac, croac!'],
+  ['🐷','el cerdito',/\b(cerd\w*|chanch\w*|marran\w*|puerc\w*|oink)\b/,'¡Oink, oink!'],['🐵','el mono',/\b(mon[oi]\w*|chango)\b/,'¡Uh, uh… ah, ah!'],
+  ['🐝','la abeja',/\babej\w*\b/,'¡Bzzzzz!'],['🐍','la serpiente',/\b(serpient\w*|culebr\w*)\b/,'¡Sssssss!'],['🦉','el búho',/\b(buho|lechuz\w*)\b/,'¡Uuuu, uuuu!']];
+async function gAnimales(g){const T='🐮 Animales',L=g.lv,list=shuf(L===1?ANI.slice(0,5):L===2?ANI.slice(0,9):ANI).slice(0,3);
   for(let k=0;k<list.length;k++){const[e,n,re,snd]=list[k],b=g.next(),w=n.split(' ').pop();
+    if(L===3){
+      await g.show(T,row('<span class="kq">?</span>'));
+      if(!k)await g.intro(b,'¡Adivinanzas de animales! Escucha el sonido… y dime quién es.');
+      await quiz(g,b,{q:[[`¿Quién hace… ${snd}`,'pensar']],ok:re,reveal:()=>g.show(T,row(it(e,0,210))),yes:`¡Siii! ¡Es ${n}!`,fix:`Es ${n}.`,word:w});
+      g.momo('risa','reir','😆');
+      await g.say(b,'¡Hazlo tú también!','saltar');await g.sound();await g.say(b,pick(BIEN),'celebrar');continue}
     await g.show(T,row(it(e,0,210)));
     if(!k)await g.intro(b,'¡Llegaron los animales! Tú me dices quién es… y cómo hace.');
     await quiz(g,b,{q:[['¿Quién es?','pensar']],ok:re,reveal:()=>g.lit(0),yes:`¡Siii! ¡Es ${n}!`,fix:`Es ${n}.`,word:w});
@@ -1517,10 +1575,20 @@ async function gAnimales(g){const T='🐮 Animales',list=shuf(ANI).slice(0,3);
     if(h)await g.say(b,`${snd} ¡Así hace ${n}!`,'reir');
     else{await g.say(b,`${snd} ¡Así hace ${n}! Hazlo tú.`,'reir');await g.sound();await g.say(b,pick(BIEN),'celebrar')}}}
 
-/* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ---------- */
-const MOV=[['🐰','¡Salta… como un conejo!','saltar',1],['👏','¡Aplaude!','celebrar',2],['🙌','¡Manos arriba… muy arriba!','celebrar',0],
-  ['👃','¡Toca tu nariz!','asentir',0],['💃','¡Da una vuelta!','girar',0],['🦶','¡Zapatea con los pies!','bailar',1],['🤸','¡Estírate… muy alto!','saltar',0]];
-async function gMover(g){const T='🤸 ¡A moverse!',list=shuf(MOV).slice(0,4);
+/* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ----------
+   N1: 3 movimientos sencillos · N2: 4 movimientos · N3: 3 retos de dos movimientos seguidos */
+const MOV=[['🐰','¡Salta… como un conejo!','saltar',1,'salta'],['👏','¡Aplaude!','celebrar',2,'aplaude'],['🙌','¡Manos arriba… muy arriba!','celebrar',0,'sube las manos'],
+  ['💃','¡Da una vuelta!','girar',0,'da una vuelta'],['👃','¡Toca tu nariz!','asentir',0,'toca tu nariz'],['🦶','¡Zapatea con los pies!','bailar',1,'zapatea'],['🤸','¡Estírate… muy alto!','saltar',0,'estírate']];
+async function gMover(g){const T='🤸 ¡A moverse!',L=g.lv;
+  if(L===3){for(let i=0;i<3;i++){const[a,c]=shuf(MOV).slice(0,2),b=g.next(),o=b===PIPO?NIKO:PIPO;
+      await g.show(T,row(it(a[0],0,170)+`<span class="kar">→</span>`+it(c[0],1,170)));
+      if(!i)await g.intro(b,'¡A moverse! Ahora son dos cosas seguidas… ¡pon atención!');
+      g.wave(o,a[2]);MOMO.act={k:'rebotar',t0:performance.now(),keep:1};
+      g.lit(0);await g.say(b,`${b.name} dice… ¡${cap1(a[4])}… y luego ${c[4]}!`,a[2]);
+      if(c[3]===2){g.lit(1);await g.sound()}else{await g.pause(2000);g.lit(1);await g.pause(2200)}
+      await g.say(b,pick(BIEN),'celebrar')}
+    return}
+  const list=shuf(L===1?MOV.slice(0,4):MOV).slice(0,L===1?3:4);
   for(let i=0;i<list.length;i++){const[e,t,act,k]=list[i],b=g.next(),o=b===PIPO?NIKO:PIPO;
     await g.show(T,row(it(e,0,190)));g.lit(0);
     if(!i)await g.intro(b,'¡A moverse! Haz lo que te digo… ¡con todo el cuerpo!');
@@ -1530,14 +1598,18 @@ async function gMover(g){const T='🤸 ¡A moverse!',list=shuf(MOV).slice(0,4);
     else if(k===1){await g.say(b,'¡Uno… dos… tres!','asentir');await g.say(b,pick(BIEN),'celebrar')}
     else{await g.pause(2500);await g.say(b,pick(BIEN),'celebrar')}}}
 
-/* ---------- 7. ¿cuál es diferente? ---------- */
+/* ---------- 7. ¿cuál es diferente? ----------
+   N1: 3 cosas muy distintas · N2: 4 cosas · N3: 5 cosas con diferencias pequeñas */
 const ODD=[['🐶','🐱','el gato',/\b(gat\w*|miau)\b/],['🍎','🍌','el banano',/\b(banan\w*|guine\w*|platan\w*)\b/],['☀️','🌙','la luna',/\bluna\b/],
   ['🚗','⛵','el barco',/\b(barc\w*|bote|velero)\b/],['🐟','🐸','la rana',/\b(ran\w*|sapo)\b/],['⭐','❤️','el corazón',/\bcorazon\w*\b/],
   ['🐥','🐷','el cerdito',/\b(cerd\w*|chanch\w*|marran\w*|puerc\w*|oink)\b/]];
-async function gDistinto(g){const T='🔍 ¿Cuál es diferente?',list=shuf(ODD).slice(0,3);
-  for(let i=0;i<list.length;i++){const[a,bb,n,re]=list[i],k=Math.floor(Math.random()*4),b=g.next();
-    await g.show(T,row([0,1,2,3].map(j=>it(j===k?bb:a,j,130)).join('')));
-    if(!i)await g.intro(b,'Mira bien… en cada grupo hay uno diferente. ¡Encuéntralo!','pensar');
+const ODD3=[['🍎','🍏','la manzana verde',/\bverde\b/],['🐱','🐯','el tigre',/\btigr\w*\b/],['🐻','🐼','el panda',/\bpanda\w*\b/],
+  ['🦆','🐧','el pingüino',/\bpinguin\w*\b/],['🚗','🚕','el taxi',/\btaxi\w*\b/],['🐟','🐠','el pez de colores',/\b(colores|amarill\w*|azul\w*|rayas)\b/],
+  ['🍌','🌽','la mazorca',/\b(mazorc\w*|maiz|choclo)\b/],['🐶','🐕','el perro de lado',/\b(lado|caminando|parado|otro)\b/]];
+async function gDistinto(g){const T='🔍 ¿Cuál es diferente?',L=g.lv,N=L+2,list=shuf(L===3?ODD3.slice(0,7):ODD).slice(0,3);
+  for(let i=0;i<list.length;i++){const[a,bb,n,re]=list[i],k=Math.floor(Math.random()*N),b=g.next();
+    await g.show(T,row(Array.from({length:N},(_,j)=>it(j===k?bb:a,j,N>4?115:130)).join('')));
+    if(!i)await g.intro(b,L===3?'¡Ojo de detective! En cada grupo hay uno un poquito diferente. ¡Encuéntralo!':'Mira bien… en cada grupo hay uno diferente. ¡Encuéntralo!','pensar');
     await quiz(g,b,{q:[['¿Cuál es diferente?','pensar']],ok:re,reveal:()=>g.lit(k,true),
       yes:`¡Siii! ¡Es ${n}!`,fix:`Es ${n}. ¿Lo ves? Es diferente.`,word:n.split(' ').pop()})}}
 
@@ -1602,21 +1674,25 @@ function tvStart(){prime();
   if(MOMO.face&&MOMO.face.k==='dormido'){MOMO.face.until=performance.now();MOMO.nextFace=performance.now()+8000}
   const first=TV.first;TV.first=false;tvSession(first)}
 
-/* menú desplegable arriba en el centro: elegir un juego lo empieza (o todos, al azar) */
-{const gm=$('#gm'),btn=$('#gmb'),list=$('#gml');
-  const label=()=>{const x=GAMEMENU.find(m=>m.k===TV.sel)||GAMEMENU[0];btn.querySelector('.gi').innerHTML=em3(x.e);btn.querySelector('.gl').textContent=x.t};
-  list.innerHTML=GAMEMENU.map(x=>`<button role="option" data-k="${x.k}">${em3(x.e)}<span>${escH(x.t)}</span><i>✓</i></button>`).join('');
-  const open=on=>{gm.classList.toggle('open',on);list.hidden=!on;btn.setAttribute('aria-expanded',on);
-    list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===TV.sel));
+/* menús desplegables arriba en el centro: el juego (elegirlo lo empieza) y, a su derecha, el nivel */
+function dropdown(root,items,cur,onPick){const btn=root.querySelector('button'),list=root.querySelector('[role=listbox]');
+  const label=()=>{const x=items.find(m=>m.k===cur())||items[0];btn.querySelector('.gi').innerHTML=em3(x.e);btn.querySelector('.gl').textContent=x.t};
+  list.innerHTML=items.map(x=>`<button role="option" data-k="${x.k}">${em3(x.e)}<span>${escH(x.t)}${x.s?`<small>${escH(x.s)}</small>`:''}</span><i>✓</i></button>`).join('');
+  const open=on=>{root.classList.toggle('open',on);list.hidden=!on;btn.setAttribute('aria-expanded',on);
+    list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===String(cur())));
     if(on)(list.querySelector('[aria-selected="true"]')||list.firstElementChild).focus()};
-  btn.addEventListener('click',e=>{e.stopPropagation();prime();open(list.hidden)});
-  list.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.stopPropagation();
-    TV.sel=b.dataset.k;label();open(false);tvStart()});
+  btn.addEventListener('click',e=>{e.stopPropagation();prime();document.querySelectorAll('.dd.open').forEach(d=>{if(d!==root)d.querySelector('button').click()});open(list.hidden)});
+  list.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.stopPropagation();open(false);onPick(b.dataset.k);label()});
   list.addEventListener('keydown',e=>{const bs=[...list.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
-    if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}});
+    if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}
+    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();open(false);const o=[...document.querySelectorAll('.dd>button')].find(x=>x!==btn);if(o)o.focus()}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){open(false);btn.focus()}});
-  document.addEventListener('pointerdown',e=>{if(!list.hidden&&!gm.contains(e.target))open(false)});
+  document.addEventListener('pointerdown',e=>{if(!list.hidden&&!root.contains(e.target))open(false)});
   label()}
+dropdown($('#gm'),GAMEMENU,()=>TV.sel,k=>{TV.sel=k;tvStart()});
+/* cambiar el nivel durante un juego lo vuelve a empezar en el nivel nuevo */
+dropdown($('#lv'),LEVELS.map(x=>({k:String(x.k),e:x.e,t:x.t,s:['2 a 3 años','3 a 4 años','4 a 5 años'][x.k-1]})),()=>String(TV.lvl),k=>{
+  TV.lvl=+k;try{localStorage.setItem('kidsLevel',k)}catch(e){}if(TV.run)tvStart()});
 }
 </script>
 </body>
