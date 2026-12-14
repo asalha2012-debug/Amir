@@ -1021,7 +1021,7 @@ function lessonStream(body,first){
     if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true;if(o.entendio)st.entendio=true}
     else if(o.type==='paso'&&o.paso&&o.paso.bot!=='b3'){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
     else if(o.type==='fin'&&o.lesson){if(!st.got)(o.lesson.pasos||[]).forEach(p=>add({type:'paso',paso:p}));st.fin=o.lesson;if(o.lesson.titulo)st.titulo=o.lesson.titulo;if(o.lesson.cambio_de_tema)st.cambio=true;
-      if(o.lesson.pregunta&&!o.lesson.entendio)preload(BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
+      if(o.lesson.pregunta&&!o.lesson.entendio)preload((TV.run||TV.idle)?first:BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
     else if(o.type==='error')st.status=o.status||502;
     poke()};
   (async()=>{try{
@@ -1051,21 +1051,33 @@ async function runLesson(text,first,ctx){
   const P=[];let party=false;
   for(;p;p=await S.next()){if(ctx&&!party&&(S.entendio||S.fin&&S.fin.entendio)){party=true;p._party=1}p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(CUR!==my)return true;
     if(S.titulo&&bt.textContent!==S.titulo)bt.textContent=S.titulo;
+    if(!p.b.mute&&(TV.run||TV.idle))p.b=first;   /* modo TV: toda la clase la dice UN bot (luego le toca al niño) */
     p._i=P.length-1;p._n=P.length+(S.done?0:1)+(S.done&&!(S.fin&&S.fin.pregunta&&!S.fin.entendio)?0:1);
     log(p.b.name,p.dice);
+    if(P.length>1)await new Promise(z=>setTimeout(z,220));   /* pausita entre pasos (no después del último: el micrófono se abre ya) */
     for(let t=0;t<40&&p.b.state==='walk';t++)await new Promise(z=>setTimeout(z,80));   /* llega a su sitio antes de hablar */
     let drawn=false;const draw=()=>{if(!drawn){drawn=true;boardStep(p)}};
     const w=setInterval(()=>{if(p.b.sp&&p.b.sp.on){clearInterval(w);draw()}},40),w2=setTimeout(draw,2500);
-    if(p.b.mute)draw();
-    await say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,p.b.mute?(p.dice||''):'');clearInterval(w);clearTimeout(w2);draw();
-    await new Promise(z=>setTimeout(z,220));
+    if(p.b.mute){draw();clearInterval(w);clearTimeout(w2);say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,p.dice||'');continue}   /* Momo: en paralelo, sin esperarlo */
+    await say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,'');clearInterval(w);clearTimeout(w2);draw();
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
   if(CUR!==my)return true;
   const L=S.fin||{titulo:S.titulo,pregunta:'',entendio:false};
   const said=P.map(p=>p.b.name+': '+p.dice);
+  /* si la última frase ya le pasó el turno al niño (una pregunta, «dilo tú»…), no se agrega otra: el micrófono se abre ya */
+  const lastT=(P.filter(p=>!p.b.mute).pop()||{}).dice||'';
+  const handed=/\?\s*[!.…]*\s*$|\b(dilo|dime|cuenta|cuentalos|responde|contesta|repite)\b.{0,12}$|\b(ahora|te toca a)\s+t[uú]\b|\btu turno\b/i.test(lastT);
+  const extra=/^[¡!\s]*(y\s+)?(ahora\s+)?(dilo|di|dime|responde|contesta|te toca|tu turno|repite)\b/i.test(L.pregunta||'')&&!/\?/.test(L.pregunta||'');
+  if(L.pregunta&&!L.entendio&&(handed||extra)){
+    LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
+      pregunta:handed?lastT:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now()};
+    mic.classList.add('ask');clearTimeout(boardT);
+    for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
+    return true}
   if(L.pregunta&&!L.entendio){
-    const qb=BOTS.find(x=>x.id===L.bot_pregunta)||P[P.length-1]&&P[P.length-1].b||first;
+    const lastB=(P.filter(p=>!p.b.mute).pop()||{}).b;
+    const qb=(TV.run||TV.idle)?(lastB||first):BOTS.find(x=>x.id===L.bot_pregunta)||lastB||first;   /* modo TV: pregunta el mismo que explicó */
     const qt=L.titulo||(ctx&&ctx.titulo)||'';
     log(qb.name,L.pregunta);
     for(let t=0;t<40&&qb.state==='walk';t++)await new Promise(z=>setTimeout(z,80));
@@ -1117,17 +1129,21 @@ async function handle(text){
   if(/\b(todos|todas|los tres|ustedes)\b/.test(n)||(group&&!named.length))targets=BOTS.slice();
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
+  /* modo TV: contesta UN solo bot (Pipo y Niko se turnan) y Momo nunca hace esperar el micrófono */
+  const tvm=TV.run||TV.idle;
+  if(tvm){const nb=named.find(x=>!x.mute);targets=[nb||(TV.talk=TV.talk===PIPO?NIKO:PIPO)]}
   /* preguntas para aprender: los tres explican con la pizarra */
-  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){done();return}
+  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,tvm?targets[0]:BOTS[1],c)){done();return}
     if(LCTX===c){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null}}
-  if(SRV.chat&&isLesson(n)){if(await runLesson(text,named[0]&&!named[0].mute?named[0]:BOTS[1])){done();return}}
+  if(SRV.chat&&isLesson(n)){if(await runLesson(text,tvm?targets[0]:named[0]&&!named[0].mute?named[0]:BOTS[1])){done();return}}
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
-  const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
+  const together=!tvm&&(targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice())));
   if(together){
     for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
     const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));if(CUR!==my)return;
     rs.forEach((r,k)=>log(targets[k].name,r.text));
-    await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo))));
+    const ps=targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo)));
+    await Promise.all(ps.filter((_,k)=>!targets[k].mute));   /* a Momo no se le espera */
     if(CUR===my)status.textContent='';done();return}
   let next=null;
   for(let k=0;k<targets.length;k++){const b=targets[k];if(CUR!==my)return;
@@ -1138,8 +1154,9 @@ async function handle(text){
     next=k+1<targets.length?ask(targets[k+1],()=>{}):null;
     /* Momo, el tierno del grupo, casi siempre remata lo que dijeron los otros */
     const momo=BOTS.find(x=>x.mute),rem=!next&&momo&&!targets.includes(momo)&&SRV.chat&&Math.random()<.7?ask(momo,()=>{},'remate'):null;
+    /* Momo remata en paralelo: su reacción no bloquea el micrófono ni el turno del niño */
+    if(rem)rem.then(x=>{if(CUR!==my||!x)return;log(momo.name,x.text);say(momo,x.text,x.act,false,x.face,x.emo)}).catch(()=>{});
     await say(b,r.text,r.act,false,r.face,r.emo);
-    if(rem){const x=await rem;if(CUR!==my)return;momo.state='think';await new Promise(z=>setTimeout(z,250));log(momo.name,x.text);await say(momo,x.text,x.act,false,x.face,x.emo)}
   }
   if(CUR!==my)return;
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
