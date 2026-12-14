@@ -248,10 +248,19 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
 #board .bt.pill img.e3{width:34px;height:34px}
 /* los dibujitos de Momo también en 3D */
 .bubble.pict img.e3{width:44px;height:44px;vertical-align:middle;margin:0 1px}
-#play{position:absolute;left:50%;top:46%;z-index:1640;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;box-shadow:0 18px 40px -14px rgba(90,42,155,.55);transition:opacity .35s,transform .35s}
-#play svg{width:64px;height:64px;margin-left:8px}
-#play::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(31,214,208,.55);animation:halo 2.2s ease-in-out infinite}
-#play.off{opacity:0;transform:scale(.6);pointer-events:none}
+/* menú de juegos: arriba en el centro */
+#gm{position:absolute;top:calc(var(--top) - 4px);left:50%;transform:translateX(-50%);z-index:1660}
+#gmb{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px 0 8px;border:0;border-radius:999px;background:#fff;color:#2a1450;font:600 18px/1 Fredoka,sans-serif;white-space:nowrap;box-shadow:0 12px 30px -16px rgba(90,42,155,.5),inset 0 0 0 1.5px #efe9fa;transition:transform .15s,box-shadow .2s}
+#gmb:active{transform:scale(.97)}#gmb .gi img.e3{width:32px;height:32px;display:block}#gmb .gc{width:18px;height:18px;color:#8d5ce0;transition:transform .25s}
+#gm.open #gmb .gc{transform:rotate(180deg)}#gm.open #gmb{box-shadow:0 16px 36px -14px rgba(90,42,155,.55),inset 0 0 0 1.5px #d9ccf2}
+#gml{position:absolute;top:calc(100% + 10px);left:50%;width:max-content;min-width:270px;padding:8px;border-radius:24px;background:#fff;box-shadow:0 26px 60px -22px rgba(42,20,80,.45),inset 0 0 0 1.5px #efe9fa;display:grid;gap:2px;transform:translateX(-50%);transform-origin:top center;animation:gmIn .22s cubic-bezier(.3,1.4,.5,1)}
+#gml[hidden]{display:none}
+@keyframes gmIn{from{opacity:0;transform:translateX(-50%) translateY(-6px) scale(.96)}}
+#gml button{display:flex;align-items:center;gap:12px;padding:9px 14px 9px 10px;border:0;border-radius:16px;background:none;color:#2a1450;font:600 18px/1.1 Fredoka,sans-serif;text-align:left}
+#gml button img.e3{width:32px;height:32px;flex:none}#gml button span{flex:1}
+#gml button i{font-style:normal;color:var(--pur);opacity:0;font:700 16px Nunito,sans-serif}
+#gml button[aria-selected="true"]{color:var(--pur);background:#f6f2fd}#gml button[aria-selected="true"] i{opacity:1}
+#gml button:hover,#gml button:focus-visible{background:#f1ebfc;outline:none}
 </style>
 </head>
 <body>
@@ -261,7 +270,7 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
 </header>
 <main id="stage">
   <p class="hint" id="hint"></p>
-  <button id="play" aria-label="Empezar a jugar"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <div id="gm"><button id="gmb" aria-haspopup="listbox" aria-expanded="false" aria-label="Elegir juego"><span class="gi"></span><span class="gl"></span><svg class="gc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="gml" role="listbox" hidden></div></div>
   <section id="board" aria-live="polite"><h2 class="bt"></h2><div class="bw"><div class="bi"></div></div><div class="bd"></div></section>
   <div id="ctl">
     <button id="mic" aria-label="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span><span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></button>
@@ -1071,7 +1080,7 @@ function interrupt(){CUR=null;busy=false;WAIT=false;
   status.textContent=''}
 /* tocar el logo: todo vuelve a empezar (sin recargar la página, así no se sale de pantalla completa) */
 function resetAll(){
-  tvStop();playBtn.classList.remove('off');
+  tvStop();
   CUR=null;busy=false;LCTX=null;transcript.length=0;if(typeof hfOff==='function')hfOff();
   stopAudio();try{speechSynthesis.cancel()}catch(e){}
   try{if(listening){if(typeof dict!=='undefined'&&dict)dict.stop().catch(()=>{});else if(typeof rec!=='undefined'&&rec)rec.abort()}}catch(e){}
@@ -1246,11 +1255,12 @@ select(0);
 
 /* ================= modo TV: juegos por voz para niños pequeños =================
    Nadie toca la pantalla: el niño mira el televisor y responde con la voz o con el cuerpo.
-   Los bots preguntan, esperan un momento escuchando y siguen: si acierta, celebran; si dice otra cosa
-   o no dice nada, lo ayudan con cariño y siguen. Nunca hay «error».
+   Reglas de conversación:
+   - antes de cada respuesta del niño habla UN solo bot (las preguntas se turnan entre Pipo y Niko);
+   - Momo no tiene turno: hace sus caras y gestos en paralelo, sin que nadie lo espere;
+   - si el niño no acierta, el mismo bot le dice la respuesta y le pide repetirla (hasta 2 veces más).
    El micrófono solo se abre cuando los bots callan, así no se escuchan a sí mismos por los parlantes. */
-const TV={run:false,idle:false,first:true,noSR:false};let GT=0,TVREC=null,TVSTREAM=null,lastRaw='';
-const playBtn=$('#play');
+const TV={run:false,idle:false,first:true,noSR:false,sel:'todos'};let GT=0,TVREC=null,TVSTREAM=null,lastRaw='';
 class Stop extends Error{}
 const wait=ms=>new Promise(z=>setTimeout(z,ms));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -1260,6 +1270,7 @@ const [PIPO,NIKO,MOMO]=BOTS;
 const BIEN=['¡Muy bien!','¡Excelente!','¡Eso es!','¡Súper!','¡Bravo!','¡Lo hiciste muy bien!'];
 const SI=/\b(si+|claro|bueno|dale|vamos|otra|mas|jugar|juguemos|quiero|ok|okey|listo|listos|yo)\b/,NO=/\b(no|chao|chau|adios|basta)\b/;
 const LANG=/^es/i.test(navigator.language||'')?navigator.language:'es-CO';
+const HEAR_MS=9000;   /* cuánto espera el micrófono la respuesta del niño */
 
 function tvMicOff(){
   try{if(TVREC){const r=TVREC;TVREC=null;r.onresult=r.onend=r.onerror=null;r.abort()}}catch(e){}
@@ -1275,13 +1286,13 @@ function hearText(ms,test,final){return new Promise(res=>{
     if(r&&TVREC===r)tvMicOff();else{try{if(r){r.onresult=r.onend=r.onerror=null;r.abort()}}catch(e){}if(listening)listenUI(false)}
     lastRaw=raw.trim();res(txt)};
   const to=setTimeout(fin,ms),ck=setInterval(()=>{if(tok!==GT)fin()},120);
-  if(!SR||TV.noSR){listenUI(true);clearTimeout(to);setTimeout(fin,Math.min(ms,4000));return}
+  if(!SR||TV.noSR){listenUI(true);clearTimeout(to);setTimeout(fin,Math.min(ms,5000));return}
   const go=()=>{r=TVREC=new SR();r.lang=LANG;r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
     r.onresult=e=>{let s='',best='',last=false;
       for(const x of e.results){for(const a of x)s+=' '+a.transcript;best+=' '+x[0].transcript;last=x.isFinal}
       txt=norm(prev+' '+s).replace(/\s+/g,' ').trim();raw=(prev?raw+' ':'')+best;
-      if(test&&test(txt)){clearTimeout(endT);endT=setTimeout(fin,150);return}
-      if(final&&txt){clearTimeout(endT);endT=setTimeout(fin,last?800:1800)}};
+      if(test&&test(txt)){clearTimeout(endT);endT=setTimeout(fin,450);return}   /* deja terminar la palabra */
+      if(final&&txt){clearTimeout(endT);endT=setTimeout(fin,last?1200:2400)}};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){TV.noSR=true;status.textContent='Sin permiso para el micrófono: actívalo en el navegador.'}};
     /* el reconocimiento se corta solo a veces: si aún queda tiempo, vuelve a escuchar */
     r.onend=()=>{if(done)return;prev=txt;if(TV.noSR||++tries>6)return fin();try{go()}catch(e){fin()}};
@@ -1313,15 +1324,26 @@ async function hearSound(ms){prime();const md=navigator.mediaDevices,tok=GT;
 /* herramientas de cada sesión de juego (si se reinicia, todo lo pendiente se detiene) */
 const hold=()=>{for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4};
 const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
-  const slideEl=()=>bi.querySelector('.slide:last-child');
-  return{tok,chk,
+  const slideEl=()=>bi.querySelector('.slide:last-child');let ti=Math.random()<.5?0:1;
+  const g={tok,chk,lead:null,
+    /* el turno pasa de Pipo a Niko y de Niko a Pipo en cada pregunta */
+    next(){ti^=1;return ti?NIKO:PIPO},
     async say(b,t,act,face){chk();for(let i=0;i<30&&b.state==='walk';i++)await wait(80);chk();
       await SAY(b,t,act||null,false,face||null);chk();hold();await wait(380);chk()},
-    async momo(face,act,emo){chk();await SAY(MOMO,emo,act||FACE_ACT[face]||'rebotar',false,face,emo);chk();hold();await wait(200)},
+    /* Momo no tiene turno: reacciona en paralelo y nadie lo espera */
+    momo(face,act,emo){chk();SAY(MOMO,emo,act||FACE_ACT[face]||'rebotar',false,face,emo)},
+    /* Momo pone una carita y la mantiene (para el juego de emociones) */
+    mface(k,emo,ms){chk();setFace(MOMO,k,ms);MOMO.nextFace=performance.now()+ms+3000;
+      if(MOMO.state!=='drag')MOMO.act={k:FACE_ACT[k]||'rebotar',t0:performance.now(),keep:1};
+      MOMO.bub.classList.add('pict');bubble(MOMO,emo);bubbleLater(MOMO,4500);setTimeout(()=>MOMO.bub.classList.remove('pict'),4800)},
+    /* un bot que no habla puede moverse (saludar, bailar…) mientras el otro habla */
+    wave(b,act){if(b.state!=='talk'&&b.state!=='drag')b.act={k:act,t0:performance.now(),keep:1}},
+    /* primera frase de cada juego: la dice el mismo bot que va a hacer la primera pregunta */
+    async intro(b,t,act){if(g.lead){const l=g.lead;g.lead=null;await g.say(b,l,'saltar')}await g.say(b,t,act||'saltar')},
     pre(b,...ts){for(const t of ts)preload(b,t)},
-    async hear(o,ms=7000){chk();await wait(250);const r=await hear(o,ms);chk();return r},
-    async any(ms=5000){chk();await wait(250);const t=await hearText(ms,x=>x.length>1);chk();return !!t},
-    async sound(ms=5000){chk();await wait(250);const h=await hearSound(ms);chk();return h},
+    async hear(o,ms=HEAR_MS){chk();await wait(250);const r=await hear(o,ms);chk();return r},
+    async any(ms=7000){chk();await wait(250);const t=await hearText(ms,x=>x.length>1);chk();return !!t},
+    async sound(ms=6500){chk();await wait(250);const h=await hearSound(ms);chk();return h},
     async pause(ms){chk();await wait(ms);chk()},
     async show(title,html,from){chk();if(!board.classList.contains('on')||bt.dataset.t!==title){boardShow(title);
         const[ic,...w]=title.split(' ');bt.innerHTML=em3(ic)+'<span>'+escH(w.join(' '))+'</span>';bt.classList.add('pill');bt.dataset.t=title}
@@ -1333,20 +1355,39 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
       if(+x.dataset.i===i){x.classList.add('lit');x.classList.remove('dim');const r=x.getBoundingClientRect();if(r.width)burst(r.left+r.width/2,r.top+r.height/2,12,70)}
       else if(dim)x.classList.add('dim')})},
     dim(){const s=slideEl();if(s)s.querySelectorAll('.it').forEach(x=>{x.classList.add('dim');x.classList.remove('lit')})},
-    cheer(){celebrate()}}};
+    cheer(){celebrate()}};
+  return g};
 const it=(e,i,s)=>`<span class="it" data-i="${i}" style="--s:${s||150}px;--fd:${(-i*.45).toFixed(2)}s">${em3(e)}</span>`;
+const row=(x,cls)=>`<div class="krow ${cls||''}">${x}</div>`;
 /* palabra de color con degradado y sombra de su mismo color */
 const kw=(t,hex)=>hex?`<div class="kw" style="--c:${hex};--c2:${hex}99;--cs:${hex}55">${t}</div>`:`<div class="kw">${t}</div>`;
-const row=(x,cls)=>`<div class="krow ${cls||''}">${x}</div>`;
 
-/* ---------- saludo ---------- */
+/* Una pregunta, de principio a fin, con UN solo bot:
+   q: lo que dice antes de que el niño conteste; ok: la respuesta correcta; wrong: respuestas equivocadas que se reconocen;
+   reveal(): muestra la respuesta en el lienzo; yes: la celebración; fix: la respuesta correcta dicha con cariño;
+   word: lo que el niño repite. Si no acierta, el bot insiste hasta 2 veces más y luego sigue. */
+async function quiz(g,b,{q,ok,wrong,reveal,yes,fix,word}){
+  for(const[t,a]of q)await g.say(b,t,a);
+  g.pre(b,yes,fix,`Dilo conmigo: ¡${word}!`);
+  const r=await g.hear(wrong?{ok,no:wrong}:{ok});
+  if(reveal)await reveal();
+  if(r.k==='ok'){g.cheer();g.momo('emocionado','aplaudir','👏✨');await g.say(b,yes,'celebrar');return true}
+  await g.say(b,(r.k?'Mmm… casi. ':'')+fix,'senalar');
+  for(let t=0;t<2;t++){
+    await g.say(b,t?`Una vez más… ¡${word}!`:`Dilo conmigo: ¡${word}!`,'asentir');
+    const r2=await g.hear({ok});
+    if(r2.k){g.cheer();g.momo('emocionado','aplaudir','👏');await g.say(b,pick(BIEN),'celebrar');return true}}
+  g.momo('enamorado','abrazar','💜');
+  await g.say(b,'¡Buen intento! Seguimos.','asentir');return false}
+
+/* ---------- saludo (solo Pipo habla; Niko y Momo saludan con el cuerpo) ---------- */
 async function gHola(g){
-  await g.say(PIPO,'¡Hola, hola! Soy Pipo.','saludar');
-  await g.say(NIKO,'Y yo soy Niko.','saludar');
-  await g.momo('feliz','saludar','👋💜');
-  await g.say(NIKO,'Él es Momo. Momo no habla… pero te dice todo con su carita.','asentir');
+  g.wave(NIKO,'saludar');g.momo('feliz','saludar','👋💜');
+  await g.say(PIPO,'¡Hola, hola! Soy Pipo. Él es Niko… y él es Momo.','saludar');
+  await g.say(PIPO,'Momo no habla… pero te dice todo con su carita.','asentir');
   await g.say(PIPO,'¿Quieres jugar con nosotros?','saltar');
-  const r=await g.hear({si:SI,no:NO},6000);
+  const r=await g.hear({si:SI,no:NO});
+  g.wave(NIKO,'celebrar');
   await g.say(PIPO,r.k==='si'?'¡Siii! ¡Vamos a jugar!':'¡Vamos a jugar un ratico!','celebrar')}
 
 /* ---------- 1. colores ---------- */
@@ -1355,62 +1396,52 @@ const COL={
   azul:{f:'azul',hex:'#2f7ff0',re:/\bazul(es)?\b/,it:[['🐳','la ballena','f'],['💧','la gotica de agua','f'],['🧢','la gorra','f'],['🌊','la ola','f']]},
   amarillo:{f:'amarilla',hex:'#e8a900',re:/\bamarill[oa]s?\b/,it:[['🍌','el banano','m'],['🌻','el girasol','m'],['🐥','el pollito','m'],['🌟','la estrella','f']]},
   verde:{f:'verde',hex:'#21a65a',re:/\bverdes?\b/,it:[['🐸','la rana','f'],['🐢','la tortuga','f'],['🦖','el dinosaurio','m'],['🥦','el brócoli','m']]}};
-async function gColores(g){const T='🎨 Colores',opts={};for(const k in COL)opts[k]=COL[k].re;
-  await g.say(PIPO,'¡Juguemos a los colores!','saltar');
+async function gColores(g){const T='🎨 Colores';
   const cs=shuf(Object.keys(COL)).slice(0,3);
-  for(const c of cs){const[e,n,gn]=pick(COL[c].it),adj=gn==='f'?COL[c].f:c;
-    g.pre(PIPO,`Mira… ${n}.`,'¿De qué color es?',`¡Siii! ¡Es ${adj}!`);
+  for(let k=0;k<cs.length;k++){const c=cs[k],[e,n,gn]=pick(COL[c].it),adj=gn==='f'?COL[c].f:c,b=g.next();
+    const wrong=new RegExp(Object.keys(COL).filter(x=>x!==c).map(x=>COL[x].re.source).join('|'));
     await g.show(T,row(it(e,0,200)));
-    await g.say(PIPO,`Mira… ${n}.`,'senalar');
-    await g.say(PIPO,'¿De qué color es?','pensar');
-    const r=await g.hear(opts,7000);
-    g.lit(0);g.add(kw(adj,COL[c].hex));
-    if(r.k===c){g.cheer();await g.say(PIPO,`¡Siii! ¡Es ${adj}!`,'celebrar');await g.momo('emocionado','aplaudir','👏✨')}
-    else{await g.say(NIKO,r.k?`Mmm… casi. Es ${adj}.`:`¡Es ${adj}!`,'asentir');
-      await g.say(NIKO,`Dilo conmigo: ¡${adj}!`,'senalar');await g.any(4000);g.cheer();await g.say(PIPO,pick(BIEN),'celebrar')}}
-  if(Math.random()<.6){const c=cs[0];
+    if(!k)await g.intro(b,'¡Juguemos a los colores!');
+    await quiz(g,b,{q:[[`Mira… ${n}.`,'senalar'],['¿De qué color es?','pensar']],ok:COL[c].re,wrong,
+      reveal:()=>{g.lit(0);g.add(kw(adj,COL[c].hex))},yes:`¡Siii! ¡Es ${adj}!`,fix:`Es ${adj}.`,word:adj})}
+  if(Math.random()<.6){const c=cs[0],b=g.next();
     await g.show(T,row(it('🔍',0,170)+`<span class="kdot" style="--c:${COL[c].hex}"></span>`));
-    await g.say(PIPO,`¡Un reto! Busca algo ${c} en tu casa… y muéstraselo a Momo.`,'saltar');
-    await g.momo('emocionado','asomarse','👀');
-    await g.any(9000);
-    await g.say(PIPO,'¿Lo encontraste? ¡Qué bonito!','celebrar');await g.momo('enamorado','abrazar','🥰')}}
+    g.momo('emocionado','asomarse','👀');
+    await g.say(b,`¡Un reto! Busca algo ${c} en tu casa… y muéstraselo a Momo.`,'saltar');
+    await g.any(11000);
+    g.momo('enamorado','abrazar','🥰');
+    await g.say(b,'¿Lo encontraste? ¡Qué bonito!','celebrar')}}
 
 /* ---------- 2. contar ---------- */
 const CNT=[['🦆','patito','patitos','m'],['⭐','estrella','estrellas','f'],['🍎','manzana','manzanas','f'],['🐟','pececito','pececitos','m'],['🎈','globo','globos','m'],['🐞','mariquita','mariquitas','f'],['🚗','carrito','carritos','m']];
 const NUMW=['cero','uno','dos','tres','cuatro','cinco'],NUMRE=[null,/\b(1|un|uno|una)\b/,/\b(2|dos)\b/,/\b(3|tres)\b/,/\b(4|cuatro)\b/,/\b(5|cinco)\b/];
-async function gContar(g){const T='🔢 A contar';
-  await g.say(NIKO,'Ahora… ¡vamos a contar!','saltar');
-  const items=shuf(CNT);
-  for(let k=0;k<3;k++){const[e,,pl,gn]=items[k],f=gn==='f',n=[2,3,4][k]+(Math.random()<.5?1:0);
+const ANYNUM=/\b(\d+|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/;
+async function gContar(g){const T='🔢 A contar',items=shuf(CNT);
+  for(let k=0;k<3;k++){const[e,,pl,gn]=items[k],f=gn==='f',n=[2,3,4][k]+(Math.random()<.5?1:0),b=g.next();
     const cu=f?'cuántas':'cuántos',nums=Array.from({length:n},(_,i)=>i===0?(f?'¡Una!':'¡Uno!'):`¡${cap1(NUMW[i+1])}!`);
-    const tot=`¡Hay ${NUMW[n]} ${pl}!`,q=`¿${cap1(cu)} ${pl} hay?`;
-    g.pre(NIKO,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,...nums,tot);g.pre(PIPO,q);
+    g.pre(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,...nums,`¿${cap1(cu)} ${pl} hay?`);
     await g.show(T,row(Array.from({length:n},(_,i)=>it(e,i,n>4?120:145)).join('')));g.dim();
-    await g.say(NIKO,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,'senalar');
-    for(let i=0;i<n;i++){g.lit(i);await g.say(NIKO,nums[i],'asentir')}
-    g.add(`<div class="kn">${n}</div>`);g.cheer();
-    await g.say(NIKO,tot,'celebrar');
-    await g.momo('emocionado','aplaudir','👏'+e);
-    await g.say(PIPO,q,'pensar');
-    const r=await g.hear({ok:NUMRE[n],otro:/\b(\d+|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/},6000);
-    if(r.k==='ok'){g.cheer();await g.say(PIPO,`¡Siii! ¡${cap1(NUMW[n])}! ${pick(BIEN)}`,'celebrar')}
-    else await g.say(PIPO,`¡Son ${NUMW[n]}! ¡${cap1(NUMW[n])} ${pl}!`,'asentir')}}
+    if(!k)await g.intro(b,'Ahora… ¡vamos a contar!');
+    await g.say(b,`Mira ${cu} ${pl}. ¡Cuenta conmigo!`,'senalar');
+    for(let i=0;i<n;i++){g.lit(i);await g.say(b,nums[i],'asentir')}
+    await quiz(g,b,{q:[[`¿${cap1(cu)} ${pl} hay?`,'pensar']],ok:NUMRE[n],wrong:ANYNUM,
+      reveal:()=>g.add(`<div class="kn">${n}</div>`),yes:`¡Siii! ¡Hay ${NUMW[n]} ${pl}!`,fix:`Hay ${NUMW[n]} ${pl}.`,word:NUMW[n]})}}
 
 /* ---------- 3. grande y chiquito ---------- */
 const GC=['🐘','🐻','🐶','🐱','🐰','🦁','🐥'];
 const GRANDE=/\b(grande\w*|gigante|enorme|grandot\w*)\b/,CHIQUI=/\b(chiqu\w*|pequen\w*|chico|chiqui\w*|bebe|mini)\b/;
 async function gGrande(g){const T='🐘 Grande y chiquito',an=shuf(GC);
+  let b=g.next();
   await g.show(T,row(it(an[0],0,240)+it(an[0],1,85),'base'));
-  await g.say(PIPO,'¡Ahora… grande y chiquito!','saltar');
-  g.lit(0,true);await g.say(PIPO,'Este es grande… ¡grandote!','celebrar');
-  g.lit(1,true);await g.say(NIKO,'Y este es chiquito… chiquitico.','asentir');
+  await g.intro(b,'¡Ahora… grande y chiquito!');
+  g.lit(0,true);await g.say(b,'Este es grande… ¡grandote!','celebrar');
+  g.lit(1,true);await g.say(b,'Y este es chiquito… chiquitico.','asentir');
   for(let k=1;k<=3;k++){const e=an[k],s=shuf([240,85]),t=Math.random()<.5?0:1,big=s[t]===240;
+    if(k>1)b=g.next();   /* la primera pregunta la hace el mismo que explicó */
     await g.show(T,row(it(e,0,s[0])+it(e,1,s[1]),'base'));g.lit(t,true);
-    await g.say(PIPO,'Y este… ¿es grande o chiquito?','senalar');
-    const r=await g.hear({grande:GRANDE,chiquito:CHIQUI},6000),ans=big?'grande':'chiquito';
-    if(r.k===ans){g.cheer();await g.say(PIPO,big?'¡Siii! ¡Es grande!':'¡Siii! Es chiquito, chiquitico.','celebrar')}
-    else await g.say(NIKO,big?'Mira… ¡es grande! ¡Grandote!':'Mira… es chiquito. ¡Chiquitico!','senalar');
-    await g.momo(big?'sorpresa':'enamorado',big?'estirarse':'abrazar',big?'😮':'🥰')}}
+    await quiz(g,b,{q:[['Y este… ¿es grande o chiquito?','senalar']],ok:big?GRANDE:CHIQUI,wrong:big?CHIQUI:GRANDE,
+      yes:big?'¡Siii! ¡Es grande!':'¡Siii! Es chiquito, chiquitico.',fix:big?'Mira… es grande. ¡Grandote!':'Mira… es chiquito. ¡Chiquitico!',word:big?'grande':'chiquito'});
+    g.momo(big?'sorpresa':'enamorado',big?'estirarse':'abrazar',big?'😮':'🥰')}}
 
 /* ---------- 4. emociones con Momo ---------- */
 const EMOS={feliz:{w:'feliz',e:'😊',re:/\b(feliz|contento|contenta|alegre|riendo|sonri\w*)\b/},
@@ -1419,130 +1450,140 @@ const EMOS={feliz:{w:'feliz',e:'😊',re:/\b(feliz|contento|contenta|alegre|rien
   dormido:{w:'con sueño',e:'😴',re:/\b(dormid\w*|duerme|sueno|cansad\w*|mimir|nono)\b/},
   asustado:{w:'asustado',e:'😨',re:/\b(asustad\w*|miedo)\b/}};
 const ALT={feliz:'triste',triste:'feliz',sorpresa:'dormido',dormido:'feliz',asustado:'feliz'};
+/* después de adivinar, el mismo bot invita a hacer algo con Momo */
 const REACT={
-  triste:async g=>{await g.say(PIPO,'¡Oh, no! Vamos a darle un abrazo a Momo.','saltar');
-    await g.say(PIPO,'Abrázate fuerte… y dile: ¡muaaa!','celebrar');await g.sound(6000);
-    await g.momo('enamorado','abrazar','🫂💜');await g.say(PIPO,'¡Momo ya está feliz! Gracias.','celebrar');setFace(MOMO,'feliz',4000)},
-  feliz:async g=>{await g.say(PIPO,'¡Ahora tú! Pon tu cara feliz… ¡una sonrisa grande!','reir');await g.pause(2500);
-    await g.say(PIPO,'¡Qué sonrisa tan linda!','celebrar');await g.momo('risa','reir','😄💜')},
-  sorpresa:async g=>{await g.say(PIPO,'¡Wow! Pon tú también cara de sorpresa… ¡Ooooh!','saltar');await g.pause(2500);
-    await g.say(PIPO,'¡Jajaja! ¡Qué divertido!','reir');await g.momo('risa','rebotar','😄')},
-  dormido:async g=>{await g.say(PIPO,'¡Despertemos a Momo! Aplaude fuerte… ¡uno, dos, tres!','saltar');const h=await g.sound(6000);
-    await g.momo('sorpresa','estirarse','😮⏰');await g.say(PIPO,h?'¡Se despertó! ¡Qué aplausos!':'¡Se despertó!','celebrar');setFace(MOMO,'feliz',4000)},
-  asustado:async g=>{await g.say(NIKO,'No pasa nada, Momo. Estamos contigo.','asentir');
-    await g.say(PIPO,'Digamos juntos: ¡tranquilo, Momo!','saludar');await g.any(5000);
-    await g.momo('feliz','rebotar','💜');await g.say(NIKO,'Ya está tranquilo. ¡Gracias!','celebrar')}};
-async function gEmociones(g){const T='💜 ¿Cómo está Momo?';
-  await g.say(NIKO,'Ahora… miremos a Momo.','senalar');
-  for(const k of shuf(['triste',pick(['feliz','sorpresa','dormido','asustado'])])){const E=EMOS[k],A=EMOS[ALT[k]],two=shuf([E,A]);
+  triste:async(g,b)=>{await g.say(b,'¡Oh, no! Vamos a darle un abrazo a Momo. Abrázate fuerte… y dile: ¡muaaa!','celebrar');await g.sound();
+    g.mface('enamorado','🫂💜',3500);await g.say(b,'¡Momo ya está feliz! Gracias.','celebrar')},
+  feliz:async(g,b)=>{await g.say(b,'¡Ahora tú! Pon tu cara feliz… ¡una sonrisa grande!','reir');await g.pause(3000);
+    g.mface('risa','😄💜',3000);await g.say(b,'¡Qué sonrisa tan linda!','celebrar')},
+  sorpresa:async(g,b)=>{await g.say(b,'¡Wow! Pon tú también cara de sorpresa… ¡Ooooh!','saltar');await g.pause(3000);
+    g.mface('risa','😄',3000);await g.say(b,'¡Jajaja! ¡Qué divertido!','reir')},
+  dormido:async(g,b)=>{await g.say(b,'¡Despertemos a Momo! Aplaude fuerte… ¡uno, dos, tres!','saltar');const h=await g.sound();
+    g.mface('sorpresa','😮⏰',3000);await g.say(b,h?'¡Se despertó! ¡Qué aplausos!':'¡Se despertó!','celebrar')},
+  asustado:async(g,b)=>{await g.say(b,'No pasa nada, Momo. Digamos juntos: ¡tranquilo, Momo!','asentir');await g.any();
+    g.mface('feliz','💜',3000);await g.say(b,'Ya está tranquilo. ¡Gracias!','celebrar')}};
+async function gEmociones(g){const T='💜 ¿Cómo está Momo?',ks=shuf(['triste',pick(['feliz','sorpresa','dormido','asustado'])]);
+  for(let i=0;i<ks.length;i++){const k=ks[i],E=EMOS[k],A=EMOS[ALT[k]],two=shuf([E,A]),b=g.next();
     await g.show(T,row('<span class="kq">?</span>'));
-    await g.momo(k,FACE_ACT[k],E.e);setFace(MOMO,k,20000);MOMO.nextFace=performance.now()+25000;   /* que no cambie de carita mientras el niño responde */
-    await g.say(NIKO,`¿Cómo está Momo? ¿${two[0].w}… o ${two[1].w}?`,'pensar');
-    const r=await g.hear({ok:E.re,no:A.re},7000);
-    await g.show(T,row(it(E.e,0,190))+kw(E.w));
-    g.lit(0);
-    if(r.k==='ok')await g.say(NIKO,`¡Siii! Momo está ${E.w}.`,'celebrar');
-    else await g.say(NIKO,`Momo está ${E.w}. ¿Ves su carita?`,'senalar');
-    await REACT[k](g)}}
+    if(!i)await g.intro(b,'Ahora… miremos a Momo.','senalar');
+    g.mface(k,E.e,30000);await g.pause(1400);   /* Momo hace su carita mientras el bot pregunta */
+    await quiz(g,b,{q:[[`¿Cómo está Momo? ¿${two[0].w}… o ${two[1].w}?`,'pensar']],ok:E.re,wrong:A.re,
+      reveal:()=>g.show(T,row(it(E.e,0,190))+kw(E.w)),yes:`¡Siii! Momo está ${E.w}.`,fix:`Momo está ${E.w}. ¿Ves su carita?`,word:E.w});
+    await REACT[k](g,b)}}
 
 /* ---------- 5. animales ---------- */
 const ANI=[['🐄','la vaca',/\bvac\w*\b/,'¡Muuuu!'],['🐶','el perro',/\b(perr\w*|guau)\b/,'¡Guau, guau!'],['🐱','el gato',/\b(gat\w*|miau)\b/,'¡Miau, miau!'],
   ['🦆','el pato',/\b(pat[oi]\w*|cua)\b/,'¡Cua, cua!'],['🐑','la oveja',/\b(ovej\w*|bee+)\b/,'¡Beeee!'],['🐥','el pollito',/\b(poll\w*|pio)\b/,'¡Pío, pío!'],
   ['🦁','el león',/\bleon\w*\b/,'¡Grrrr!'],['🐸','la rana',/\b(ran\w*|sapo|croa\w*)\b/,'¡Croac, croac!']];
-async function gAnimales(g){const T='🐮 Animales';
-  await g.say(PIPO,'¡Llegaron los animales!','saltar');
-  for(const[e,n,re,snd]of shuf(ANI).slice(0,3)){
-    g.pre(PIPO,`¡Siii! ¡Es ${n}!`,`¿Y cómo hace ${n}?`,`${snd} ¡Así hace ${n}!`);
+async function gAnimales(g){const T='🐮 Animales',list=shuf(ANI).slice(0,3);
+  for(let k=0;k<list.length;k++){const[e,n,re,snd]=list[k],b=g.next(),w=n.split(' ').pop();
     await g.show(T,row(it(e,0,210)));
-    await g.say(PIPO,'¿Quién es?','pensar');
-    const r=await g.hear({ok:re},6000);
-    if(r.k){g.cheer();await g.say(PIPO,`¡Siii! ¡Es ${n}!`,'celebrar')}else await g.say(NIKO,`Es ${n}.`,'senalar');
-    await g.say(PIPO,`¿Y cómo hace ${n}?`,'pensar');
-    const h=await g.sound(5500);g.lit(0);
-    if(h){await g.momo('risa','reir','😆');await g.say(PIPO,`${snd} ¡Así hace ${n}!`,'reir')}
-    else{await g.say(PIPO,`${snd} ¡Así hace ${n}! Hazlo tú.`,'reir');await g.sound(4000);await g.say(PIPO,pick(BIEN),'celebrar')}}}
+    if(!k)await g.intro(b,'¡Llegaron los animales!');
+    await quiz(g,b,{q:[['¿Quién es?','pensar']],ok:re,reveal:()=>g.lit(0),yes:`¡Siii! ¡Es ${n}!`,fix:`Es ${n}.`,word:w});
+    g.pre(b,`¿Y cómo hace ${n}?`,`${snd} ¡Así hace ${n}!`);
+    await g.say(b,`¿Y cómo hace ${n}?`,'pensar');
+    const h=await g.sound();
+    g.momo('risa','reir','😆');
+    if(h)await g.say(b,`${snd} ¡Así hace ${n}!`,'reir');
+    else{await g.say(b,`${snd} ¡Así hace ${n}! Hazlo tú.`,'reir');await g.sound();await g.say(b,pick(BIEN),'celebrar')}}}
 
-/* ---------- 6. ¡a moverse! (Pipo dice…) ---------- */
-const MOV=[['🐰','¡Salta… como un conejo!','saltar',1],['👏','¡Aplaude conmigo!','celebrar',2],['🙌','¡Manos arriba… muy arriba!','celebrar',0],
+/* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ---------- */
+const MOV=[['🐰','¡Salta… como un conejo!','saltar',1],['👏','¡Aplaude!','celebrar',2],['🙌','¡Manos arriba… muy arriba!','celebrar',0],
   ['👃','¡Toca tu nariz!','asentir',0],['💃','¡Da una vuelta!','girar',0],['🦶','¡Zapatea con los pies!','bailar',1],['🤸','¡Estírate… muy alto!','saltar',0]];
-async function gMover(g){const T='🤸 ¡A moverse!';
-  await g.say(PIPO,'¡Ahora a moverse! Pipo dice…','saltar');
-  for(const[e,t,act,k]of shuf(MOV).slice(0,4)){
+async function gMover(g){const T='🤸 ¡A moverse!',list=shuf(MOV).slice(0,4);
+  for(let i=0;i<list.length;i++){const[e,t,act,k]=list[i],b=g.next(),o=b===PIPO?NIKO:PIPO;
     await g.show(T,row(it(e,0,190)));g.lit(0);
-    await g.say(PIPO,t,act);MOMO.act={k:'rebotar',t0:performance.now(),keep:1};
-    if(k===2){const h=await g.sound(5000);await g.say(PIPO,h?'¡Qué aplausos tan fuertes!':pick(BIEN),'celebrar')}
-    else if(k===1){await g.say(NIKO,'¡Uno… dos… tres!','asentir');await g.say(PIPO,pick(BIEN),'celebrar')}
-    else{await g.pause(2200);await g.say(PIPO,pick(BIEN),'celebrar')}}}
+    if(!i)await g.intro(b,'¡Ahora a moverse!');
+    g.wave(o,act);MOMO.act={k:'rebotar',t0:performance.now(),keep:1};   /* los demás lo hacen contigo */
+    await g.say(b,`${b.name} dice… ${t}`,act);
+    if(k===2){const h=await g.sound();await g.say(b,h?'¡Qué aplausos tan fuertes!':pick(BIEN),'celebrar')}
+    else if(k===1){await g.say(b,'¡Uno… dos… tres!','asentir');await g.say(b,pick(BIEN),'celebrar')}
+    else{await g.pause(2500);await g.say(b,pick(BIEN),'celebrar')}}}
 
 /* ---------- 7. ¿cuál es diferente? ---------- */
 const ODD=[['🐶','🐱','el gato',/\b(gat\w*|miau)\b/],['🍎','🍌','el banano',/\b(banan\w*|guine\w*|platan\w*)\b/],['☀️','🌙','la luna',/\bluna\b/],
   ['🚗','⛵','el barco',/\b(barc\w*|bote|velero)\b/],['🐟','🐸','la rana',/\b(ran\w*|sapo)\b/],['⭐','❤️','el corazón',/\bcorazon\w*\b/],
   ['🐥','🐷','el cerdito',/\b(cerd\w*|chanch\w*|marran\w*|puerc\w*|oink)\b/]];
-async function gDistinto(g){const T='🔍 ¿Cuál es diferente?';
-  await g.say(NIKO,'Mira bien… hay uno diferente.','pensar');
-  for(const[a,b,n,re]of shuf(ODD).slice(0,3)){const k=Math.floor(Math.random()*4);
-    g.pre(NIKO,`¡Siii! ¡Es ${n}!`,`¡Es ${n}! ¿Lo ves? Es diferente.`);
-    await g.show(T,row([0,1,2,3].map(i=>it(i===k?b:a,i,130)).join('')));
-    await g.say(NIKO,'¿Cuál es diferente?','pensar');
-    const r=await g.hear({ok:re},7000);g.lit(k,true);
-    if(r.k){g.cheer();await g.say(NIKO,`¡Siii! ¡Es ${n}!`,'celebrar')}
-    else await g.say(NIKO,`¡Es ${n}! ¿Lo ves? Es diferente.`,'senalar');
-    await g.momo('feliz','rebotar','✨')}}
+async function gDistinto(g){const T='🔍 ¿Cuál es diferente?',list=shuf(ODD).slice(0,3);
+  for(let i=0;i<list.length;i++){const[a,bb,n,re]=list[i],k=Math.floor(Math.random()*4),b=g.next();
+    await g.show(T,row([0,1,2,3].map(j=>it(j===k?bb:a,j,130)).join('')));
+    if(!i)await g.intro(b,'Mira bien… hay uno diferente.','pensar');
+    await quiz(g,b,{q:[['¿Cuál es diferente?','pensar']],ok:re,reveal:()=>g.lit(k,true),
+      yes:`¡Siii! ¡Es ${n}!`,fix:`Es ${n}. ¿Lo ves? Es diferente.`,word:n.split(' ').pop()})}}
 
-/* ---------- cierre: baile ---------- */
-async function gBaile(g){const T='🎉 ¡A bailar!';
+/* ---------- cierre: baile (un bot dirige; los demás bailan) ---------- */
+async function gBaile(g){const T='🎉 ¡A bailar!',b=g.next(),o=b===PIPO?NIKO:PIPO;
   await g.show(T,row(it('🥁',0,140)+it('💃',1,180)+it('🎉',2,140)));
-  await g.say(PIPO,'¡Y ahora… a bailar!','bailar');MOMO.act={k:'bailar',t0:performance.now(),keep:1};
-  await g.say(PIPO,'Mueve las manos…','bailar');await g.pause(1500);
-  await g.say(NIKO,'Mueve los pies…','bailar');await g.pause(1500);
-  await g.say(PIPO,'¡Y aplaude! ¡Uno, dos, tres!','celebrar');
-  await g.sound(5000);g.cheer();
-  await g.say(NIKO,'¡Lo hiciste muy bien hoy!','celebrar');
-  await g.momo('enamorado','abrazar','🫂💜')}
+  g.wave(o,'bailar');MOMO.act={k:'bailar',t0:performance.now(),keep:1};
+  await g.say(b,'¡Y ahora… a bailar!','bailar');
+  await g.say(b,'Mueve las manos…','bailar');await g.pause(1500);
+  g.wave(o,'bailar');
+  await g.say(b,'Mueve los pies…','bailar');await g.pause(1500);
+  await g.say(b,'¡Y aplaude! ¡Uno, dos, tres!','celebrar');
+  await g.sound();g.cheer();g.wave(o,'celebrar');g.momo('enamorado','abrazar','🫂💜');
+  await g.say(b,'¡Lo hiciste muy bien hoy!','celebrar')}
 
-const GAMES=[gColores,gContar,gGrande,gEmociones,gAnimales,gMover,gDistinto];let lastGames=[];
+/* ---------- menú de juegos ---------- */
+const GAMEMENU=[{k:'todos',e:'✨',t:'Todos los juegos'},{k:'colores',e:'🎨',t:'Colores',f:gColores},{k:'contar',e:'🔢',t:'A contar',f:gContar},
+  {k:'grande',e:'🐘',t:'Grande y chiquito',f:gGrande},{k:'emociones',e:'💜',t:'¿Cómo está Momo?',f:gEmociones},{k:'animales',e:'🐮',t:'Animales',f:gAnimales},
+  {k:'moverse',e:'🤸',t:'¡A moverse!',f:gMover},{k:'diferente',e:'🔍',t:'¿Cuál es diferente?',f:gDistinto}];
+const GAMES=GAMEMENU.filter(x=>x.f).map(x=>x.f);let lastGames=[];
 
-/* una sesión: saludo, tres juegos, baile y despedida (unos 6 a 8 minutos) */
+/* una sesión: saludo, juegos, baile y despedida */
 async function tvSession(intro){
   tvStop();const tok=GT;CUR={tv:1};busy=false;LCTX=null;TV.run=true;
-  playBtn.classList.add('off');$('#hint').style.opacity=0;hfOff();setGroup(true);prime();keepAwake();
+  $('#hint').style.opacity=0;hfOff();setGroup(true);prime();keepAwake();
   const g=kit();
   try{
-    if(intro)await gHola(g);else await g.say(PIPO,'¡Hola otra vez! ¡Vamos a jugar!','celebrar');
-    const fresh=shuf(GAMES.filter(x=>!lastGames.includes(x)));let list=fresh.concat(shuf(lastGames)).slice(0,3);lastGames=list;
-    {const q=new URLSearchParams(location.search).get('juego'),G={colores:gColores,contar:gContar,grande:gGrande,emociones:gEmociones,animales:gAnimales,moverse:gMover,diferente:gDistinto};if(q&&G[q])list=[G[q]]}   /* ?juego=colores para probar uno solo */
-    for(let k=0;k<list.length;k++){
-      if(k)await g.say(k%2?NIKO:PIPO,pick(['¡Ahora… otro juego!','¡Vamos con otro juego!','¿Listos? ¡Otro juego!']),'saltar');
-      await list[k](g)}
+    if(intro)await gHola(g);else g.lead=pick(['¡Hola otra vez!','¡Vamos a jugar!']);
+    let list;const one=GAMEMENU.find(x=>x.k===TV.sel&&x.f);
+    if(one)list=[one.f];
+    else{list=shuf(GAMES.filter(x=>!lastGames.includes(x))).concat(shuf(lastGames)).slice(0,3);lastGames=list}
+    for(let k=0;k<list.length;k++){if(k&&!g.lead)g.lead=pick(['¡Ahora… otro juego!','¡Vamos con otro juego!','¿Listos? ¡Otro juego!']);await list[k](g)}
     await gBaile(g);boardHide(600);
-    await g.say(PIPO,'¿Jugamos otra vez?','pensar');
-    const r=await g.hear({si:SI,no:NO},7000);
+    const b=g.next(),o=b===PIPO?NIKO:PIPO;
+    await g.say(b,'¿Jugamos otra vez?','pensar');
+    const r=await g.hear({si:SI,no:NO});
     if(r.k==='si'){tvSession(false);return}
-    await g.say(NIKO,'Fue muy divertido jugar contigo.','saludar');
-    await g.say(PIPO,'¡Chao, chao! ¡Hasta pronto!','saludar');
-    await g.momo('enamorado','saludar','👋💜');
+    g.wave(o,'saludar');g.momo('enamorado','saludar','👋💜');
+    await g.say(b,'Fue muy divertido jugar contigo. ¡Chao, chao! ¡Hasta pronto!','saludar');
   }catch(e){if(!(e instanceof Stop))console.error(e)}
   if(tok!==GT)return;
   TV.run=false;boardHide(0);tvIdle(tok)}
 
 /* después de jugar los bots siguen escuchando un ratico: se puede charlar o preguntar (clase en el lienzo),
-   y decir «¡juguemos!» empieza otra sesión. Si nadie habla, se quedan dormidos hasta que toquen ▶. */
+   y decir «¡juguemos!» empieza otra sesión. Si nadie habla, Momo se duerme; el menú de juegos sigue arriba. */
 async function tvIdle(tok){TV.idle=true;setGroup(false);select(0);let quiet=0;
   while(tok===GT&&quiet<3){
     while(busy&&tok===GT)await wait(200);
-    const t=await hearText(10000,null,true);if(tok!==GT)return;
+    const t=await hearText(12000,null,true);if(tok!==GT)return;
     if(!t){quiet++;continue}quiet=0;
     if(/\b(jug\w*|juego\w*|juguemos)\b/.test(t)){tvSession(false);return}
     await handle(lastRaw||t);if(tok!==GT)return}
   if(tok!==GT)return;
   TV.idle=false;tvSleep()}
-function tvSleep(){setFace(MOMO,'dormido',36e5);MOMO.nextFace=performance.now()+36e5;playBtn.classList.remove('off');boardHide(0)}
-function tvStart(){if(TV.run)return;prime();
+function tvSleep(){setFace(MOMO,'dormido',36e5);MOMO.nextFace=performance.now()+36e5;boardHide(0)}
+function tvStart(){prime();
   if(canFS&&!fsOn())goFS();
   try{navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})}catch(e){}   /* pide el permiso del micrófono desde el principio */
   if(MOMO.face&&MOMO.face.k==='dormido'){MOMO.face.until=performance.now();MOMO.nextFace=performance.now()+8000}
   const first=TV.first;TV.first=false;tvSession(first)}
-playBtn.addEventListener('click',e=>{e.stopPropagation();tvStart()});
+
+/* menú desplegable arriba en el centro: elegir un juego lo empieza (o todos, al azar) */
+{const gm=$('#gm'),btn=$('#gmb'),list=$('#gml');
+  const label=()=>{const x=GAMEMENU.find(m=>m.k===TV.sel)||GAMEMENU[0];btn.querySelector('.gi').innerHTML=em3(x.e);btn.querySelector('.gl').textContent=x.t};
+  list.innerHTML=GAMEMENU.map(x=>`<button role="option" data-k="${x.k}">${em3(x.e)}<span>${escH(x.t)}</span><i>✓</i></button>`).join('');
+  const open=on=>{gm.classList.toggle('open',on);list.hidden=!on;btn.setAttribute('aria-expanded',on);
+    list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===TV.sel));
+    if(on)(list.querySelector('[aria-selected="true"]')||list.firstElementChild).focus()};
+  btn.addEventListener('click',e=>{e.stopPropagation();prime();open(list.hidden)});
+  list.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.stopPropagation();
+    TV.sel=b.dataset.k;label();open(false);tvStart()});
+  list.addEventListener('keydown',e=>{const bs=[...list.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){open(false);btn.focus()}});
+  document.addEventListener('pointerdown',e=>{if(!list.hidden&&!gm.contains(e.target))open(false)});
+  label()}
 }
 </script>
 </body>
