@@ -854,7 +854,11 @@ function cfgFor(b){
   if(engine==='native'||!engine){voice=vs.find(v=>v.voiceURI===c.uri)||auto[b.id]||null;if(!engine)engine=voice?'native':(tts?'claude':'native')}
   return{engine,voice,claudeVoice:c.cv||b.voice,pitch:c.pitch!=null?c.pitch:b.pitch,rate:c.rate!=null?c.rate:b.rate};
 }
+let VOZ=Promise.resolve();   /* una sola voz a la vez en toda la app */
 async function speak(b,t){
+  const prev=VOZ;let free;VOZ=new Promise(z=>free=z);const c0=CUR,g0=GT;
+  try{await prev;if(CUR!==c0||GT!==g0)return;await speak1(b,t)}finally{free()}}
+async function speak1(b,t){
   curBot=b;const cfg=cfgFor(b);
   b.sp={text:t,cps:14*cfg.rate,on:false,t0:performance.now(),pos:null,posAt:0,heard:false};
   const kick=setTimeout(()=>{if(cfg.engine!=='server'&&b.sp&&!b.sp.on){b.sp.on=true;b.sp.t0=performance.now()}},1800);
@@ -1208,8 +1212,9 @@ async function handle(text){
     for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
     const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));if(CUR!==my)return;
     rs.forEach((r,k)=>log(targets[k].name,r.text));
-    const ps=targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo)));
-    await Promise.all(ps.filter((_,k)=>!targets[k].mute));   /* a Momo no se le espera */
+    /* REGLA: nunca hablan dos a la vez. Pipo y Niko saludan uno detrás del otro; Momo (sin voz) reacciona mientras tanto */
+    targets.forEach((b,k)=>{if(b.mute)say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo)});
+    for(let k=0;k<targets.length;k++){const b=targets[k];if(b.mute)continue;if(CUR!==my)return;await say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo)}
     if(CUR===my)status.textContent='';done();return}
   let next=null;
   for(let k=0;k<targets.length;k++){const b=targets[k];if(CUR!==my)return;
