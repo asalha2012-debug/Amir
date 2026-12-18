@@ -450,19 +450,20 @@ const xml = s => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&
 
 // Emoción (1 tranquila … 10 muy emocionada): la página usa 7.
 const emoOf = v => Math.min(10, Math.max(1, Math.round(+v) || 7));
-// Menos estabilidad = la voz varía más y suena más viva; «style» exagera la emoción (sirve con multilingual_v2 y v3).
+// La emoción la pone «style» (sirve con multilingual_v2 y v3), que es parejo en todas las frases.
+// La estabilidad se deja media: más baja hace que unas frases salgan emocionadas y otras serias.
 function emoVoice(e, emo, model) {
   const f = (emo - 1) / 9;
   if (/^eleven_v3/.test(model)) return { stability: emo >= 7 ? 0 : emo >= 3 ? 0.5 : 1, style: 0 }; // v3 solo acepta 0, 0.5 o 1
   return {
-    stability: Math.round(Math.min(0.8, Math.max(0.2, e.stability + 0.2 - f * 0.45)) * 100) / 100,
-    style: Math.round(Math.min(0.6, f * 0.6) * 100) / 100,
+    stability: Math.round(Math.min(0.8, Math.max(0.45, e.stability + 0.2 - f * 0.25)) * 100) / 100, // nivel 7: Pipo 0.53, Niko 0.63
+    style: Math.round(Math.min(0.75, f * 0.75) * 100) / 100, // nivel 7: 0.5
   };
 }
 const EMO_TAG = emo => emo >= 8 ? '[excited] ' : emo >= 5 ? '[cheerfully] ' : ''; // solo eleven_v3 entiende estas marcas
 const EMO_TXT = emo => emo <= 3 ? 'Habla con un tono tranquilo, cálido y suave.'
   : emo <= 6 ? 'Habla con un tono alegre y cariñoso, con alguna exclamación.'
-  : emo <= 8 ? 'Habla con MUCHO entusiasmo y emoción: exclamaciones, palabras como «¡guau!», «¡qué bien!», «¡súper!», como un animador de niños.'
+  : emo <= 8 ? 'Habla SIEMPRE con MUCHO entusiasmo y emoción, como un animador de niños: exclamaciones en todas tus frases y palabras como «¡guau!», «¡qué bien!», «¡súper!». También al preguntar, explicar o corregir: nunca un tono serio ni plano.'
   : 'Habla con MUCHÍSIMA emoción, como el animador más divertido: exclamaciones en casi todas las frases, «¡guau!», «¡increíble!», «¡yupi!», sorpresa y risa en la voz.';
 
 async function tts(botId, text, emo = 7) {

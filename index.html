@@ -892,7 +892,7 @@ function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if
 const PRE=new Map();
 /* emoción de las voces (1 tranquilas … 10 muy emocionadas): fija en 7. Cambia cómo suena la voz y cómo escribe la IA. */
 const EMO=7;
-const ttsURL=(b,t)=>'api/tts?bot='+b.id+'&emo='+EMO+'&text='+encodeURIComponent(t);
+const ttsURL=(b,t)=>'api/tts?bot='+b.id+'&emo='+EMO+'&v=16&text='+encodeURIComponent(t);
 function preload(b,t){if(!SRV.tts||b.mute)return;const k=b.id+'|'+EMO+'|'+t;if(PRE.has(k))return;PRE.set(k,ttsURL(b,t));
   fetch(PRE.get(k)).then(r=>r.ok?r.blob():null).then(bl=>{if(bl&&PRE.has(k))PRE.set(k,URL.createObjectURL(bl))}).catch(()=>{})}
 function serverSpeak(b,t){return new Promise(res=>{
