@@ -1557,25 +1557,44 @@ const kw=(t,hex)=>hex?`<div class="kw" style="--c:${hex};--c2:${hex}99;--cs:${he
    Cada turno del niño: un bot pregunta → el niño responde → el OTRO bot evalúa y responde (y sigue él con la próxima pregunta).
    Si no acierta, ese mismo bot le dice la respuesta y le pide decirla con él (hasta 2 veces más). */
 const LVN={1:'fácil',2:'medio',3:'difícil'};
-async function play(g,G){g.game=G.T;let introDone=false;
-  if(G.start){const b=g.next();await G.start(b);introDone=true;g.hand=b}
-  for(let k=0;k<ROUNDS&&g.more(k);k++){const rd=G.round(k);if(!rd)break;const b=g.next();
-    await rd.show();
-    const pre=g.leadTxt()+(introDone?'':`Presenta el juego «${G.T.split(' ').slice(1).join(' ')}»: ${G.intro} Después, `);introDone=true;
-    const q=await g.ai(b,{tarea:pre+rd.pregunta,pantalla:rd.pantalla,onStart:rd.during});
-    if(!q){await g.pause(800);continue}
+async function play(g,G){g.game=G.T;let intro=!G.start,pend=null;
+  if(G.start){const b=g.next();await G.start(b);g.hand=b}
+  const head=()=>{const p=g.leadTxt()+(intro?`Presenta el juego «${G.T.split(' ').slice(1).join(' ')}» en una frase cortita: ${G.intro} Después, `:'');intro=false;return p};
+  /* FLUJO RÁPIDO: después de cada frase de Pipo o Niko el micrófono se abre enseguida.
+     El bot que evalúa celebra en pocas palabras y, en la MISMA frase, hace la siguiente pregunta (la pantalla cambia antes de que hable).
+     Momo nunca toma turno: reacciona en paralelo. */
+  let rd=G.round(0);
+  for(let k=0;rd&&(pend||(k<ROUNDS&&g.more(k)));k++){
+    let b,q;
+    if(pend){b=pend.b;q=pend.q;pend=null}
+    else{b=g.next();await rd.show();
+      q=await g.ai(b,{tarea:head()+rd.pregunta,pantalla:rd.pantalla,onStart:rd.during});
+      if(!q){await g.pause(800);rd=G.round(k+1);continue}}
+    const nx=k+1<ROUNDS&&g.more(k+1)?G.round(k+1):null;
+    const go=nx?`y enseguida, en la misma frase, ${nx.pregunta} (la pantalla ya cambió: ${nx.pantalla})`:'. No hagas preguntas';
     let who=b;
     for(let a=0;a<3;a++){
       const said=await g.listen(rd.ok,rd.J);
       if(!a&&rd.reveal)Promise.resolve().then(rd.reveal).catch(()=>{});   /* el lienzo muestra la respuesta mientras el bot ya piensa */
-      if(!a)who=b===PIPO?NIKO:PIPO;   /* responde el otro bot: así entre dos turnos del niño habla uno solo */
-      const last=a===2;
-      const tarea=`Evalúa lo que respondió el niño. Si es correcto: ${rd.okTask||'celébralo con alegría en pocas palabras, repitiendo la respuesta'}${rd.okTask?'':'. No hagas ninguna pregunta nueva'}. Si no es correcto o no respondió: ${last?(rd.failTask||'dile con mucho cariño cuál era la respuesta y anímalo a seguir jugando (no le pidas repetirla ni hagas preguntas)'):'dile con cariño la respuesta correcta y pídele que la diga contigo (termina invitándolo a decirla)'}.`;
-      const r=await g.ai(who,{tarea,pantalla:rd.pantalla,pregunta:q.dice,esperado:rd.esperado,nino_dijo:said,react:true,onStart:last?rd.onFail:null});
+      if(!a)who=other(b);   /* responde el otro bot: así entre dos turnos del niño habla uno solo */
+      const last=a===2,joinOk=!rd.okTask&&!!nx,joinFail=last&&!rd.failTask&&!!nx;
+      const okT=rd.okTask||`celébralo en 2 a 4 palabras, repitiendo la respuesta ${go}`;
+      const failT=!last?'dile con cariño la respuesta correcta en pocas palabras y pídele que la diga contigo (termina invitándolo a decirla)'
+        :rd.failTask?rd.failTask:`dile con cariño la respuesta correcta en pocas palabras ${go}`;
+      const r=await g.fetch(who,{tarea:`Evalúa lo que respondió el niño. Si es correcto: ${okT}. Si no es correcto o no respondió: ${failT}.`,
+        pantalla:rd.pantalla,pregunta:q.dice,esperado:rd.esperado,nino_dijo:said});
       if(!r)break;
-      if(r.resultado==='correcto'){g.cheer();g.hand=who;if(rd.after)await rd.after(true,who);break}
-      if(last){g.hand=who;if(rd.after)await rd.after(false,who)}}
-    if(!g.hand)g.hand=who}}
+      const ok=r.resultado==='correcto',moves=ok?joinOk:joinFail;
+      if(ok)g.cheer();
+      if((ok||last)&&!nx&&!(ok?rd.okTask:rd.failTask)){   /* última ronda del juego: la celebración va en la misma frase que presenta lo que sigue */
+        g.hand=who;g.lead=ok?`el niño respondió bien («${rd.esperado}»): celébralo en 2 a 4 palabras`:`el niño no acertó: dile con cariño, en pocas palabras, que era «${rd.esperado}»`;
+        if(rd.after)await rd.after(ok,who);break}
+      if(moves)await nx.show();   /* la siguiente pantalla aparece antes de la pregunta */
+      await g.speak(who,r,{react:true,onStart:moves?nx.during:(last&&!ok?rd.onFail:null)});
+      if(moves){pend={b:who,q:r};break}
+      if(ok||last){g.hand=who;if(rd.after)await rd.after(ok,who);break}}
+    if(!pend&&!g.hand)g.hand=who;
+    rd=nx}}
 const other=b=>b===PIPO?NIKO:PIPO;
 const lightSeq=(g,idx,gap=800,d0=450)=>()=>idx.forEach((i,j)=>setTimeout(()=>{try{g.lit(i,true)}catch(e){}},d0+j*gap));
 
@@ -1649,10 +1668,7 @@ async function gGrande(g){const T='🐘 Grande y chiquito',L=g.lv;
     return}
   const an=noRep(GC,ROUNDS+1),S=L===1?[240,85]:[240,150,80],W={240:'grande',150:'mediano',85:'chiquito',80:'chiquito'};
   const RE={grande:GRANDE,mediano:MEDIANO,chiquito:CHIQUI};
-  await play(g,{T,intro:'',
-    start:async b=>{await g.show(T,row(S.map((s,i)=>it(an[0],i,s)).join(''),'base'));g.dim();
-      await g.ai(b,{tarea:g.leadTxt()+`Presenta el juego «Grande y chiquito» y explica, señalando uno por uno: este ${GCN[an[0]]} es grande${L>1?', este es mediano':''} y este es chiquito. No hagas preguntas.`,
-        pantalla:`Se ven ${S.length} dibujos del mismo ${GCN[an[0]]}: uno grande${L>1?', uno mediano':''} y uno chiquito, en ese orden.`,onStart:lightSeq(g,S.map((_,i)=>i),1400,700)})},
+  await play(g,{T,intro:`hay dibujos grandes${L>1?', medianos':''} y chiquitos, y tú me dices cómo es el que brilla.`,
     round:k=>{const e=an[k+1],s=shuf(S),t=Math.floor(Math.random()*s.length),ans=W[s[t]];
       return{show:async()=>{await g.show(T,row(s.map((x,i)=>it(e,i,x)).join(''),'base'));g.lit(t,true)},
         pantalla:`Se ven ${s.length} dibujos del mismo ${GCN[e]} de distintos tamaños; brilla uno: el ${ans}.`,
@@ -1673,8 +1689,7 @@ async function gEmociones(g){const T='💜 ¿Cómo está Momo?',L=g.lv;
       pantalla:`Momo tiene cara de ${E.w}.`,
       pregunta:L===3?'pregúntale cómo se siente Momo, que mire su carita (no digas la respuesta).':`pregúntale cómo está Momo, dándole dos opciones: ${E.w} o ${A.w} (en el orden que quieras).`,
       esperado:E.w,ok:E.re,reveal:()=>g.show(T,row(it(E.e,0,190))+kw(E.w)),
-      okTask:`celébralo y, como Momo está ${E.w}, invítalo a hacer algo cariñoso por él (mandarle un abrazo, una sonrisa o aplaudir para animarlo). No hagas preguntas ni le pidas que te muestre nada`,
-      after:async()=>{await g.pause(2500);g.mface(k==='triste'||k==='asustado'?'enamorado':'risa','💜',3000)}}}})}
+      }}})}
 
 /* ---------- 5. animales ----------
    N1: 5 animales de la casa y la granja · N2: más animales · N3: adivinanza: el bot hace el sonido y el niño dice quién es */
@@ -1692,9 +1707,8 @@ async function gAnimales(g){const T='🐮 Animales',L=g.lv,list=noRep(L===1?ANI.
     return{show:()=>g.show(T,row(it(e,0,210))),pantalla:`Se ve ${n}.`,pregunta:'pregúntale quién es este animal (no digas su nombre).',
       esperado:n,ok:re,reveal:()=>g.lit(0),
       okTask:`celébralo y luego pregúntale cómo hace ${n} (tú NO hagas el sonido)`,
-      after:async(ok,who)=>{if(!ok)return;await g.sound();const n2=other(who);
-        await g.ai(n2,{tarea:`El niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}. Felicítalo con cariño en pocas palabras, sin imitar tú el sonido. No hagas preguntas.`,pantalla:`Se ve ${n}.`,react:true});
-        g.hand=n2}}}})}
+      after:async(ok,who)=>{if(!ok)return;await g.sound();
+        g.hand=other(who);g.lead=`el niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}: felicítalo en 2 a 4 palabras, sin imitar tú el sonido`}}}})}
 
 /* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ----------
    N1: 3 movimientos sencillos · N2: 4 movimientos · N3: 3 retos de dos movimientos seguidos */
@@ -1804,7 +1818,7 @@ async function gBaile(g){const T='🎉 ¡A bailar!',b=g.next(),o=other(b);g.game
     if(r)await g.speak(b,{...r,gesto:r.gesto||steps[i][1]});g.wave(o,steps[i][1]);MOMO.act={k:'bailar',t0:performance.now(),keep:1};
     if(i&&i<steps.length-1)await g.pause(3200)}
   await g.sound();g.cheer();g.wave(o,'celebrar');
-  await g.ai(o,{tarea:'Se acabó el baile. Felicita al niño por lo bien que jugó y bailó hoy. No hagas preguntas.',react:true});g.hand=o}
+  const q=await g.ai(o,{tarea:'Se acabó el baile. Felicita al niño en pocas palabras por lo bien que jugó y bailó hoy y pregúntale si quiere seguir jugando.',react:true});g.hand=o;return{b:o,q}}
 
 /* ---------- temas (juegos) y cómo se llaman por voz ---------- */
 const GAMEMENU=[{k:'mezcla',e:'🎲',t:'Mezcla de todo',v:/\b(todos|todo|cualquiera|sorpresa|mezcla\w*)\b/},
@@ -1870,16 +1884,15 @@ async function tvSession(o={}){
         while(performance.now()<g.deadline){if(played)g.lead=(g.lead?g.lead+'; luego ':'')+otro;await nextGame()(g);played++}}
       else{const gm=GAMEMENU.find(x=>x.k===blk.t);g.cap=Infinity;if(played)g.lead=(g.lead?g.lead+'; luego ':'')+otro;await gm.f(g);played++}}
     g.deadline=Infinity;g.cap=Infinity;
-    await gBaile(g);boardHide(600);
-    g.game='Despedida';const b=g.next(),n=other(b);
-    const q=await g.ai(b,{tarea:'Pregúntale si quiere seguir jugando.'});
+    const fin=await gBaile(g);boardHide(600);
+    g.game='Despedida';const b=fin.b,n=other(b),q=fin.q;g.hand=null;
     const said=await g.listen();
     const c=voiceCmd(norm(said));
     const r=await g.fetch(n,{tarea:'Le preguntaron si quiere seguir jugando. Si dijo que sí o pidió un juego: celébralo y di que empezamos otra vez (sin preguntas). Si dijo que no o no respondió: despídete con mucho cariño, hasta la próxima (sin preguntas).',pregunta:q&&q.dice,esperado:'sí o no',nino_dijo:said});
     const again=(r&&r.resultado==='si')||c.play||c.lvl;
-    if(!again)g.wave(b,'saludar');
-    await g.speak(n,r,{react:true});
-    if(again){tvSession({plan:planOf(c)||TV.plan,hand:n});return}   /* se repite lo configurado; empieza el mismo bot que acaba de hablar */
+    if(again){tvSession({plan:planOf(c)||TV.plan,hand:n,lead:'el niño dijo que sí quiere seguir jugando: celébralo en 2 a 4 palabras'});return}   /* la celebración va en la misma frase que presenta el juego */
+    g.wave(b,'saludar');
+    await g.speak(n,r,{react:true});   /* se repite lo configurado; empieza el mismo bot que acaba de hablar */
   }catch(e){if(!(e instanceof Stop))console.error(e)}
   if(tok!==GT)return;
   TV.run=false;musicStop(300);boardHide(0);tvIdle(tok)}
