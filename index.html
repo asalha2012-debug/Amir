@@ -882,7 +882,9 @@ function warmAudio(){if(!SIL)return;
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 /* El audio NO pasa por Web Audio: así el sistema lo envía a donde esté la salida (TV, Bluetooth…).
    Para mover la boca se analiza una copia del sonido (captureStream) que no se reproduce. */
-function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto'}
+/* volumen de cada voz (0 a 1): la voz de Niko sale más fuerte que la de Pipo, así que va más bajita */
+const VOL={b1:1,b2:0.65};
+function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto';a.volume=VOL[b.id]??1}
 function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if(!actx||!cs)return null;
     if(actx.state!=='running')actx.resume();
     const st=cs.call(a);if(!st.getAudioTracks().length)return null;
