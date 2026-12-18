@@ -448,8 +448,8 @@ const ttsReady = PROVIDER === 'azure' ? !!(env.AZURE_SPEECH_KEY && env.AZURE_SPE
 const MODEL_TTS = env.ELEVEN_MODEL || 'eleven_flash_v2_5';
 const xml = s => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
-// 😄 Emoción (1 tranquila … 10 muy emocionada), elegida en la página con el botón de la carita.
-const emoOf = v => Math.min(10, Math.max(1, Math.round(+v) || 6));
+// Emoción (1 tranquila … 10 muy emocionada): la página usa 7.
+const emoOf = v => Math.min(10, Math.max(1, Math.round(+v) || 7));
 // Menos estabilidad = la voz varía más y suena más viva; «style» exagera la emoción (sirve con multilingual_v2 y v3).
 function emoVoice(e, emo, model) {
   const f = (emo - 1) / 9;
@@ -465,7 +465,7 @@ const EMO_TXT = emo => emo <= 3 ? 'Habla con un tono tranquilo, cálido y suave.
   : emo <= 8 ? 'Habla con MUCHO entusiasmo y emoción: exclamaciones, palabras como «¡guau!», «¡qué bien!», «¡súper!», como un animador de niños.'
   : 'Habla con MUCHÍSIMA emoción, como el animador más divertido: exclamaciones en casi todas las frases, «¡guau!», «¡increíble!», «¡yupi!», sorpresa y risa en la voz.';
 
-async function tts(botId, text, emo = 6) {
+async function tts(botId, text, emo = 7) {
   const b = BOTS[botId];
   if (PROVIDER === 'azure') {
     const a = b.azure, lang = a.voice.slice(0, 5);

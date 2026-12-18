@@ -168,20 +168,6 @@ img.e3{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain;filter
 #cfg svg{width:21px;height:21px;transition:transform .5s}#cfg:hover svg{transform:rotate(60deg)}#cfg:active{background:#f4f2f7}
 #cfgp{position:fixed;inset:0;z-index:3000;background:#fff;overflow-y:auto;overscroll-behavior:contain;animation:cpIn .28s ease-out}
 #cfgp[hidden]{display:none}
-/* ---------- 😄 emoción de las voces ---------- */
-#emo{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
-#emo{font-size:28px;line-height:1}#emo img.e3{width:32px;height:32px;transition:transform .3s}#emo:hover img.e3{transform:scale(1.12) rotate(-8deg)}#emo:active{background:#f4f2f7}
-#emop{position:fixed;inset:0;z-index:3000;background:#fff;display:grid;place-items:center;animation:cpIn .28s ease-out}
-#emop[hidden]{display:none}
-.em-in{display:flex;flex-direction:column;align-items:center;gap:26px;padding:24px}
-.em-in h2{margin:0;font:600 30px Fredoka,sans-serif;color:#2a1450}
-.em-face{font-size:120px;line-height:1}.em-in .cp-vol button{font-size:30px}.em-face img.e3{width:150px;height:150px;transition:transform .3s}.em-face.pop img.e3{transform:scale(1.15)}
-.em-in .cp-vol{margin:0;padding:10px 22px 10px 14px}
-.em-in .cp-vol button img.e3{width:34px;height:34px}.em-in .cp-vol button{width:58px;height:58px}
-.em-in .cp-bars{height:60px}.em-in .cp-bars i{width:12px}
-.em-x{position:fixed;top:22px;right:24px;width:48px;height:48px;border:0;border-radius:50%;background:#f6f2fd;color:#4a3f5c;display:grid;place-items:center;cursor:pointer}
-.em-x svg{width:24px;height:24px}
-#emop button:focus-visible{outline:3px solid #b9a3ea;outline-offset:2px}
 @keyframes cpIn{from{opacity:0;transform:translateY(14px)}}
 .cp-in{max-width:920px;margin:0 auto;padding:28px 22px 120px}
 .cp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
@@ -362,12 +348,10 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
   <div id="ctl">
     <button id="mic" aria-label="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span><span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></button>
     <button id="cfg" aria-label="Configuración" title="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    <button id="emo" aria-label="Emoción de las voces" title="Emoción de las voces"></button>
     <button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div id="cd" aria-hidden="true" hidden></div>
   <section id="cfgp" role="dialog" aria-modal="true" aria-label="Configuración" hidden></section>
-  <section id="emop" role="dialog" aria-modal="true" aria-label="Emoción de las voces" hidden></section>
   <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
   <div class="lock" id="lockA" aria-hidden="true"></div><div class="lock" id="lockB" aria-hidden="true"></div>
   <div id="status" aria-live="polite"></div>
@@ -878,10 +862,23 @@ async function speak1(b,t){
   try{
     /* REGLA: la única voz es la del servidor (ElevenLabs). Sin voces de respaldo del navegador. */
     if(!SRV.tts){status.textContent='Falta configurar la voz (ElevenLabs) en el servidor.';await wait(Math.min(6000,900+t.length*55));return}
+    if(WARM){const w=WARM;await w;if(WARM===w)WARM=null}   /* la primera frase espera a que el audio esté listo */
     for(let i=0;i<2;i++){if(await serverSpeak(b,t)||b.sp.cut)return;b.sp.on=false;b.sp.pos=null;b.sp.t0=performance.now()}   /* un reintento */
     status.textContent='No se pudo reproducir la voz. Revisa ElevenLabs o el volumen.';
   }finally{curBot=null;b.sp=null}
 }
+/* Primera frase: al soltar el micrófono, el celular o la TV tarda un momento en volver del «modo llamada» (sonido apagado)
+   al modo de música. Antes de la primera frase se reproduce 1,2 s de silencio para que esa vuelta ocurra en silencio. */
+const SIL=(()=>{const r=44100,n=Math.round(r*1.2),u=new Uint8Array(44+n),v=new DataView(u.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,r,true);v.setUint32(28,r,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);u.fill(128,44);
+  try{return URL.createObjectURL(new Blob([u],{type:'audio/wav'}))}catch(e){return null}})();
+let WARM=null;
+function warmAudio(){if(!SIL)return;
+  WARM=(async()=>{await wait(600);   /* el micrófono ya se soltó */
+    await Promise.all(BOTS.filter(b=>!b.mute).map(b=>new Promise(r=>{ensureAud(b);const a=b.aud;let t;
+      const end=()=>{clearTimeout(t);a.onended=a.onerror=null;r()};a.onended=a.onerror=end;t=setTimeout(end,2500);
+      try{a.src=SIL;a.play().catch(end)}catch(e){end()}})))})()}
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 /* El audio NO pasa por Web Audio: así el sistema lo envía a donde esté la salida (TV, Bluetooth…).
    Para mover la boca se analiza una copia del sonido (captureStream) que no se reproduce. */
@@ -893,8 +890,8 @@ function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if
     b.tap=actx.createMediaStreamSource(st);if(!b.audAn){b.audAn=actx.createAnalyser();b.audAn.fftSize=1024}
     b.tap.connect(b.audAn);return b.audAn}catch(e){return null}}
 const PRE=new Map();
-/* 😄 emoción de las voces: 1 = tranquilas … 10 = muy emocionadas. Cambia cómo suena la voz y cómo escribe la IA. */
-let EMO=6;try{const v=+localStorage.getItem('kidsEmo');if(v>=1&&v<=10)EMO=v}catch(e){}
+/* emoción de las voces (1 tranquilas … 10 muy emocionadas): fija en 7. Cambia cómo suena la voz y cómo escribe la IA. */
+const EMO=7;
 const ttsURL=(b,t)=>'api/tts?bot='+b.id+'&emo='+EMO+'&text='+encodeURIComponent(t);
 function preload(b,t){if(!SRV.tts||b.mute)return;const k=b.id+'|'+EMO+'|'+t;if(PRE.has(k))return;PRE.set(k,ttsURL(b,t));
   fetch(PRE.get(k)).then(r=>r.ok?r.blob():null).then(bl=>{if(bl&&PRE.has(k))PRE.set(k,URL.createObjectURL(bl))}).catch(()=>{})}
@@ -1363,7 +1360,7 @@ function listenStart(){
   hfOff();status.textContent='Este navegador no permite usar el micrófono: abre la página en Chrome o Safari.';
 }
 /* espacio, Enter o el botón OK del control remoto: si no están jugando, empieza el juego */
-document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Enter'||e.key==='MediaPlayPause')&&!/^(INPUT|BUTTON|SUMMARY|SELECT)$/.test(document.activeElement.tagName)&&!e.repeat&&document.getElementById('cfgp').hidden&&document.getElementById('emop').hidden){e.preventDefault();
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Enter'||e.key==='MediaPlayPause')&&!/^(INPUT|BUTTON|SUMMARY|SELECT)$/.test(document.activeElement.tagName)&&!e.repeat&&document.getElementById('cfgp').hidden){e.preventDefault();
   if(!TV.run&&!TV.idle&&!busy&&!listening){tvStart();return}mic.click()}});
 if('speechSynthesis'in window)speechSynthesis.getVoices();
 select(0);
@@ -1862,7 +1859,7 @@ async function tvSession(o={}){
   const g=kit(),plan=o.plan||TV.plan;
   try{
     if(o.hand)g.hand=o.hand;
-    if(o.ice)await icebreak(g);else g.lead=o.lead||null;
+    if(o.ice){warmAudio();await icebreak(g)}else g.lead=o.lead||null;
     const otro='anuncia con alegría que ahora viene otro juego';
     let played=0;
     for(const blk of plan){
@@ -1906,7 +1903,7 @@ function tvSleep(){tvMicOff();musicStop(300);setFace(MOMO,'dormido',36e5);MOMO.n
   TV.nap=true;const tok=++GT;tvNap(tok)}
 async function tvNap(tok){
   while(tok===GT){
-    if(document.hidden||!$('#cfgp').hidden||!$('#emop').hidden){await wait(1000);continue}
+    if(document.hidden||!$('#cfgp').hidden){await wait(1000);continue}
     let t='';
     if(DESK){t=await hearText(30000,x=>WAKE.test(x)||ANYCMD.test(x));if(tok!==GT)return}
     else{let M=null;try{M=await micOpen()}catch(e){M=null}
@@ -1991,34 +1988,6 @@ return}
     if(l){x.l=+l.dataset.l;savePlan();render();P.querySelectorAll('.cp-row')[i].querySelector(`[data-l="${x.l}"]`).focus();return}
     if(d){x.m=Math.min(30,Math.max(1,x.m+ +d.dataset.d));savePlan();render();P.querySelectorAll('.cp-row')[i].querySelector(`[data-d="${d.dataset.d}"]`).focus();return}
     if(t.closest('.cp-del')&&TV.plan.length>1){TV.plan.splice(i,1);savePlan();render();return}});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden)close()},true);
-}
-/* ---------- 😄 Emoción de las voces: ventana aparte ---------- */
-{const P=$('#emop'),btn=$('#emo');
-  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const faceOf=v=>v<=2?'😌':v<=4?'🙂':v<=6?'😊':v<=8?'😄':'🤩';
-  btn.innerHTML=em3('😄');
-  let tmo=0,turnB=0,seq=0;
-  const sample=async()=>{const my=++seq;if(!SRV.chat||!SRV.tts)return;stopAudio();
-    const b=[PIPO,NIKO][turnB++%2];
-    try{const r=await fetch('api/turn',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({bot:b.id,juego:'prueba de voz',emocion:EMO,historial:[],tarea:'Un adulto está ajustando qué tan emocionada suena tu voz. Di una frase cortita y alegre para un niño (máximo 12 palabras), sin preguntas, para que escuche cómo suenas.'})});
-      if(my!==seq||P.hidden)return;const j=r.ok?await r.json():null;if(j&&j.dice&&my===seq&&!P.hidden)await speak(b,j.dice)}catch(e){}};
-  const paint=()=>{const V=P.querySelector('.cp-vol');if(!V)return;V.querySelector('b').textContent=EMO;
-    V.querySelectorAll('.cp-bars i').forEach((e,i)=>e.classList.toggle('on',i<EMO));
-    const f=P.querySelector('.em-face');f.innerHTML=em3(faceOf(EMO));f.classList.add('pop');setTimeout(()=>f.classList.remove('pop'),250)};
-  const render=()=>{P.innerHTML=`<button class="em-x" aria-label="Cerrar">${X}</button><div class="em-in"><h2>Emoción de las voces</h2>
-      <div class="em-face" aria-hidden="true">${em3(faceOf(EMO))}</div>
-      <div class="cp-vol"><button data-e="-1" aria-label="Menos emoción">${em3('😌')}</button>
-        <div class="cp-bars" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i${i<EMO?' class="on"':''} style="height:${16+i*4.4}px"></i>`).join('')}</div>
-        <button data-e="1" aria-label="Más emoción">${em3('🤩')}</button><b aria-live="polite">${EMO}</b></div></div>`};
-  const open=()=>{prime();if(TV.run||TV.idle||TV.nap||busy){interrupt();tvStop();boardHide(0)}musicStop(0);render();P.hidden=false;
-    document.body.classList.add('cfg-on');setTimeout(()=>{const s=P.querySelector('[data-e="1"]');if(s)s.focus()},50)};
-  const close=()=>{seq++;clearTimeout(tmo);stopAudio();P.hidden=true;document.body.classList.remove('cfg-on');btn.focus()};
-  btn.addEventListener('click',e=>{e.stopPropagation();open()});
-  P.addEventListener('click',e=>{const t=e.target;if(t.closest('.em-x')){close();return}
-    const d=t.closest('[data-e]');if(!d)return;EMO=Math.min(10,Math.max(1,EMO+ +d.dataset.e));try{localStorage.setItem('kidsEmo',EMO)}catch(x){}
-    paint();clearTimeout(tmo);seq++;stopAudio();tmo=setTimeout(sample,1200)});   /* al dejar de tocar, un bot dice una frase para escuchar cómo quedó */
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden)close()},true);
 }
 }
