@@ -535,6 +535,12 @@ http.createServer(async (req, res) => {
       const bot = url.searchParams.get('bot'), text = String(url.searchParams.get('text') || '').slice(0, 400).trim();
       if (!BOTS[bot] || BOTS[bot].mute || !text) return send(res, 400, { error: 'petición no válida' });
       if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
+      // «warm»: le pide a ElevenLabs una frase que no se reproduce, para que la voz ya esté activa antes de su primera frase real.
+      if (url.searchParams.get('warm')) {
+        if (!limited(ip, 'tts', +env.MAX_TTS_PER_MIN || 150))
+          tts(bot, text, emoOf(url.searchParams.get('emo'))).then(st => Readable.fromWeb(st).resume()).catch(e => console.error(e.message));
+        res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end();
+      }
       const emo = emoOf(url.searchParams.get('emo')), key = bot + '|' + emo + '|' + text, AUDIO = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
       const hit = TTS_CACHE.get(key);
       if (hit) { TTS_CACHE.delete(key); TTS_CACHE.set(key, hit); res.writeHead(200, { ...AUDIO, 'Content-Length': hit.length }); return res.end(hit); }

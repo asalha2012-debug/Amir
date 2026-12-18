@@ -1931,6 +1931,7 @@ async function wakeUp(t){const c=voiceCmd(t);
 
 /* iniciar: cuenta regresiva 5, 4, 3, 2, 1 con el micrófono abierto, y empieza saludando */
 async function tvStart(){prime();
+  if(SRV.tts)fetch(ttsURL(NIKO,'¡Hola! ¡Qué alegría jugar contigo!')+'&warm=1',{cache:'no-store'}).catch(()=>{});   /* Niko: su voz se activa en ElevenLabs durante la cuenta, así su primera frase ya suena como las demás */
   if(canFS&&!fsOn())goFS();
   try{navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})}catch(e){}   /* pide el permiso del micrófono desde el principio */
   if(CUR||busy)interrupt();tvStop();const tok=GT;
