@@ -181,7 +181,7 @@ async function turn(botId, d) {
   const params = {
     ...modelOpts(TURN_MODEL),
     max_tokens: 2000,
-    system: `${b.persona}\n${RULES.split('\n').slice(0, 3).join('\n')}\n${TURN_RULES}`,
+    system: `${b.persona}\n${RULES.split('\n').slice(0, 3).join('\n')}\n${TURN_RULES}\nEMOCIÓN (${emoOf(d.emocion)} de 10): ${EMO_TXT(emoOf(d.emocion))}`,
     messages: [{ role: 'user', content: `${parts}\n\nResponde ahora solo como ${b.name}.` }],
   };
   const t0 = Date.now();
@@ -445,9 +445,27 @@ const ttsReady = PROVIDER === 'azure' ? !!(env.AZURE_SPEECH_KEY && env.AZURE_SPE
   : PROVIDER === 'elevenlabs' ? !!(env.ELEVEN_API_KEY && Object.values(BOTS).every(b => b.mute || b.eleven.voice))
   : false;
 
+const MODEL_TTS = env.ELEVEN_MODEL || 'eleven_flash_v2_5';
 const xml = s => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
-async function tts(botId, text) {
+// 😄 Emoción (1 tranquila … 10 muy emocionada), elegida en la página con el botón de la carita.
+const emoOf = v => Math.min(10, Math.max(1, Math.round(+v) || 6));
+// Menos estabilidad = la voz varía más y suena más viva; «style» exagera la emoción (sirve con multilingual_v2 y v3).
+function emoVoice(e, emo, model) {
+  const f = (emo - 1) / 9;
+  if (/^eleven_v3/.test(model)) return { stability: emo >= 7 ? 0 : emo >= 3 ? 0.5 : 1, style: 0 }; // v3 solo acepta 0, 0.5 o 1
+  return {
+    stability: Math.round(Math.min(0.8, Math.max(0.2, e.stability + 0.2 - f * 0.45)) * 100) / 100,
+    style: Math.round(Math.min(0.6, f * 0.6) * 100) / 100,
+  };
+}
+const EMO_TAG = emo => emo >= 8 ? '[excited] ' : emo >= 5 ? '[cheerfully] ' : ''; // solo eleven_v3 entiende estas marcas
+const EMO_TXT = emo => emo <= 3 ? 'Habla con un tono tranquilo, cálido y suave.'
+  : emo <= 6 ? 'Habla con un tono alegre y cariñoso, con alguna exclamación.'
+  : emo <= 8 ? 'Habla con MUCHO entusiasmo y emoción: exclamaciones, palabras como «¡guau!», «¡qué bien!», «¡súper!», como un animador de niños.'
+  : 'Habla con MUCHÍSIMA emoción, como el animador más divertido: exclamaciones en casi todas las frases, «¡guau!», «¡increíble!», «¡yupi!», sorpresa y risa en la voz.';
+
+async function tts(botId, text, emo = 6) {
   const b = BOTS[botId];
   if (PROVIDER === 'azure') {
     const a = b.azure, lang = a.voice.slice(0, 5);
@@ -470,11 +488,11 @@ async function tts(botId, text) {
     method: 'POST',
     headers: { 'xi-api-key': env.ELEVEN_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({
-      text,
+      text: (/^eleven_v3/.test(MODEL_TTS) ? EMO_TAG(emo) : '') + text,
       // Flash v2.5: el más rápido. Para la máxima calidad: ELEVEN_MODEL=eleven_multilingual_v2 (tarda un poco más).
-      model_id: env.ELEVEN_MODEL || 'eleven_flash_v2_5',
-      // voz natural y estable: sin «estilo» exagerado (distorsiona) y velocidad casi normal (más lento mete ruidos)
-      voice_settings: { stability: e.stability, similarity_boost: 0.75, style: e.style, use_speaker_boost: true, speed: speedOf(b.speed) },
+      model_id: MODEL_TTS,
+      // estabilidad y estilo según la emoción elegida; velocidad casi normal (más lento mete ruidos)
+      voice_settings: { ...emoVoice(e, emo, MODEL_TTS), similarity_boost: 0.75, use_speaker_boost: true, speed: speedOf(b.speed) },
     }),
   });
   if (!r.ok) throw new Error(`ElevenLabs TTS ${r.status}`);
@@ -516,12 +534,12 @@ http.createServer(async (req, res) => {
       const bot = url.searchParams.get('bot'), text = String(url.searchParams.get('text') || '').slice(0, 400).trim();
       if (!BOTS[bot] || BOTS[bot].mute || !text) return send(res, 400, { error: 'petición no válida' });
       if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
-      const key = bot + '|' + text, AUDIO = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
+      const emo = emoOf(url.searchParams.get('emo')), key = bot + '|' + emo + '|' + text, AUDIO = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
       const hit = TTS_CACHE.get(key);
       if (hit) { TTS_CACHE.delete(key); TTS_CACHE.set(key, hit); res.writeHead(200, { ...AUDIO, 'Content-Length': hit.length }); return res.end(hit); }
       if (limited(ip, 'tts', +env.MAX_TTS_PER_MIN || 150)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       let stream;
-      try { stream = await tts(bot, text); }
+      try { stream = await tts(bot, text, emo); }
       catch (e) { console.error(e.message); return send(res, 502, { error: 'Error de voz' }); }
       res.writeHead(200, AUDIO);
       const chunks = []; let size = 0, bad = false;
