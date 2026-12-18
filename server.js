@@ -129,6 +129,87 @@ function momoReply(raw) {
 }
 
 
+/* ---------------- Juegos: la IA dice cada frase y evalúa cada respuesta ----------------
+   La página decide qué se ve en la pantalla y cuál es la respuesta correcta; Claude decide qué dice el bot
+   y si lo que dijo el niño es correcto. Nada de frases escritas de antemano. */
+const TURN_MODEL = env.CLAUDE_TURN_MODEL || CHAT_MODEL;
+const TURN_RESULTS = ['correcto', 'incorrecto', 'sin_respuesta', 'si', 'no', 'no_aplica'];
+const TURN_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['resultado', 'dice', 'gesto', 'momo_gesto', 'momo_cara', 'momo_emojis', 'nombre'],
+  properties: {
+    resultado: { type: 'string', enum: TURN_RESULTS },
+    dice: { type: 'string' },
+    gesto: { type: 'string', enum: ACTIONS },
+    momo_gesto: { type: 'string', enum: MOMO_ACTIONS },
+    momo_cara: { type: 'string', enum: FACES },
+    momo_emojis: { type: 'string' },
+    nombre: { type: 'string' },
+  },
+};
+const TURN_RULES = `Estás en el televisor dirigiendo un juego con tus amigos. Te toca hablar a ti: una sola intervención.
+- Máximo 25 palabras, frases cortitas y muy claras para un niño de 3 a 5 años. Puedes usar «…» para hacer pausas.
+- Haz exactamente lo que pide la TAREA, hablando de lo que hay en la PANTALLA. No inventes otras cosas en la pantalla.
+- Si la tarea pide una pregunta, termina con esa pregunta: así el niño sabe que le toca. Nunca agregues «ahora dilo tú» ni «te toca» después de la pregunta.
+- Nunca imites sonidos de animales ni ruidos con tu voz (nada de «muuu», «guau», «miau», «grrr»).
+- No le pidas al niño datos personales ni de su familia, su casa o dónde vive. Su nombre, solo si la tarea lo pide.
+- Nunca hables por tus amigos ni digas lo que ellos van a decir. Momo nunca habla.
+- No repitas exactamente lo que ya dijiste antes (mira el historial): varía tus palabras.
+Cómo evaluar (campo «resultado»):
+- Si hay RESPUESTA CORRECTA y EL NIÑO DIJO: «correcto» si el niño dio esa respuesta; sé generoso: niños de 3 años pronuncian a medias, usan diminutivos o artículos, y al contar dicen «1, 2, 3, 4»: vale el ÚLTIMO número al que llegó. «incorrecto» si dijo otra respuesta. «sin_respuesta» si no dijo nada o no tiene que ver.
+- Si la pregunta era de sí o no: «si», «no» o «sin_respuesta».
+- Si no hay nada que evaluar: «no_aplica».
+- Lo que dices debe ir de acuerdo con el resultado.
+Momo (momo_gesto, momo_cara, momo_emojis): su reacción sin palabras a este momento; momo_emojis: de 1 a 3 emojis.
+nombre: solo si la tarea pide averiguar el nombre del niño y lo dijo, su nombre con mayúscula inicial; si no, "".`;
+
+async function turn(botId, d) {
+  const b = BOTS[botId];
+  if (!b || b.mute) return null;
+  const cut = (v, n = 300) => String(v ?? '').slice(0, n);
+  const hist = (Array.isArray(d.historial) ? d.historial : []).slice(-10).map(x => cut(x, 200)).join('\n');
+  const parts = [
+    `JUEGO: ${cut(d.juego, 80) || 'charla'}${d.nivel ? ` (nivel ${cut(d.nivel, 10)})` : ''}`,
+    d.nombre ? `El niño se llama ${cut(d.nombre, 40)}.` : '',
+    d.pantalla ? `PANTALLA: ${cut(d.pantalla)}` : '',
+    hist ? `HISTORIAL (lo último que se dijo):\n${hist}` : '',
+    d.pregunta ? `PREGUNTA QUE SE LE HIZO AL NIÑO: ${cut(d.pregunta)}` : '',
+    d.esperado ? `RESPUESTA CORRECTA: ${cut(d.esperado, 120)}` : '',
+    'nino_dijo' in d ? `EL NIÑO DIJO: «${cut(d.nino_dijo, 200)}»${d.nino_dijo ? '' : ' (no dijo nada)'}` : '',
+    `TAREA: ${cut(d.tarea, 600)}`,
+  ].filter(Boolean).join('\n');
+  const params = {
+    ...modelOpts(TURN_MODEL),
+    max_tokens: 2000,
+    system: `${b.persona}\n${RULES.split('\n').slice(0, 3).join('\n')}\n${TURN_RULES}`,
+    messages: [{ role: 'user', content: `${parts}\n\nResponde ahora solo como ${b.name}.` }],
+  };
+  const t0 = Date.now();
+  let msg;
+  try { msg = await claude.beta.messages.create({ ...params, output_config: { ...params.output_config, format: { type: 'json_schema', schema: TURN_SCHEMA } } }); }
+  catch (e) {
+    if (!(e instanceof Anthropic.BadRequestError)) throw e;
+    console.error('Esquema rechazado, sin formato estructurado:', e.message);
+    params.system += '\n\nResponde SOLO con un objeto JSON con las claves: resultado, dice, gesto, momo_gesto, momo_cara, momo_emojis, nombre.';
+    msg = await claude.beta.messages.create(params);
+  }
+  console.log(`Turno ${b.name}: ${Date.now() - t0} ms (${msg.model})`);
+  if (msg.stop_reason === 'refusal') return null;
+  const text = msg.content.filter(c => c.type === 'text').map(c => c.text).join('');
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let o; try { o = JSON.parse(m[0]); } catch { return null; }
+  const dice = String(o.dice || '').replace(/\[[^\]]*\]/g, '').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (!dice) return null;
+  return {
+    resultado: TURN_RESULTS.includes(o.resultado) ? o.resultado : 'no_aplica',
+    dice,
+    gesto: ACTIONS.includes(o.gesto) ? o.gesto : null,
+    momo: { gesto: MOMO_ACTIONS.includes(o.momo_gesto) ? o.momo_gesto : null, cara: FACES.includes(o.momo_cara) ? o.momo_cara : null, emojis: emojisOf(o.momo_emojis || '') || '💜' },
+    nombre: String(o.nombre || '').replace(/[^\p{L} ]/gu, '').trim().slice(0, 30),
+  };
+}
+
 /* ---------------- Clases en la pizarra ---------------- */
 // Pipo y Niko explican (Momo solo mira, sin pasos) y la pizarra
 // dibuja, paso a paso, lo que cada uno va diciendo.
@@ -452,7 +533,7 @@ http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
-      if (limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
+      if (url.pathname !== '/api/turn' && limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       const body = await readJson(req);
       if (!BOTS[body.bot]) return send(res, 400, { error: 'bot desconocido' });
 
@@ -486,6 +567,21 @@ http.createServer(async (req, res) => {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
           console.error('Clase:', e.message?.split('\n')[0]);
           return send(res, 502, { error: 'Error de Claude' });
+        }
+      }
+
+      if (url.pathname === '/api/turn') {
+        if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
+        if (limited(ip, 'turn', +env.MAX_TURN_PER_MIN || 120)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
+        try {
+          const r = await turn(body.bot, body);
+          return r ? send(res, 200, r) : send(res, 502, { error: 'Sin respuesta' });
+        } catch (e) {
+          if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
+          if (e instanceof Anthropic.AuthenticationError) { console.error('Clave de Anthropic no válida'); return send(res, 503, { error: 'Credenciales de Claude no válidas' }); }
+          if (e instanceof Anthropic.APIError) { console.error('Claude', e.status, e.message); return send(res, 502, { error: 'Error de Claude' }); }
+          console.error('Claude:', e.message.split('\n')[0]);
+          return send(res, 503, { error: 'Claude no disponible' });
         }
       }
 
