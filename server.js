@@ -31,24 +31,24 @@ const BOTS = {
   b1: {
     name: 'Pipo',
     persona: 'Eres Pipo, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
-    speed: 0.92, // alegre, pero sin correr
-    azure: { voice: (env.AZURE_VOICE_PIPO || env.AZURE_VOICE_CHISPA) || 'es-CO-SalomeNeural', pitch: '+12%' },
-    eleven: { voice: (env.ELEVEN_VOICE_PIPO || env.ELEVEN_VOICE_CHISPA), stability: 0.4, style: 0.5 },
+    speed: 0.96, // alegre, pero sin correr
+    azure: { voice: (env.AZURE_VOICE_PIPO || env.AZURE_VOICE_CHISPA) || 'es-CO-SalomeNeural', pitch: '+0%' },
+    eleven: { voice: (env.ELEVEN_VOICE_PIPO || env.ELEVEN_VOICE_CHISPA), stability: 0.5, style: 0 },
   },
   b2: {
     name: 'Niko',
     persona: 'Eres Niko, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
-    speed: 0.88, // calmado y claro
+    speed: 0.94, // calmado y claro
     azure: { voice: (env.AZURE_VOICE_NIKO || env.AZURE_VOICE_LUMO) || 'es-CO-GonzaloNeural', pitch: '+0%' },
-    eleven: { voice: (env.ELEVEN_VOICE_NIKO || env.ELEVEN_VOICE_LUMO), stability: 0.6, style: 0.2 },
+    eleven: { voice: (env.ELEVEN_VOICE_NIKO || env.ELEVEN_VOICE_LUMO), stability: 0.6, style: 0 },
   },
   b3: {
     name: 'Momo',
     persona: 'Eres Momo, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres el inocente del grupo: tierno, curioso como un bebé, sorprendido por todo. NUNCA hablas ni haces sonidos: tu único lenguaje son tus caras, tus movimientos y los dibujitos (emojis) que aparecen en tu burbuja. Siempre rematas con algo tierno, divertido e inesperado.',
     mute: true,
     speed: 0.86,
-    azure: { voice: (env.AZURE_VOICE_MOMO || env.AZURE_VOICE_BUBU || env.AZURE_VOICE_NUBI) || 'es-CO-SalomeNeural', pitch: '-10%' },
-    eleven: { voice: (env.ELEVEN_VOICE_MOMO || env.ELEVEN_VOICE_BUBU || env.ELEVEN_VOICE_NUBI), stability: 0.35, style: 0.6 },
+    azure: { voice: (env.AZURE_VOICE_MOMO || env.AZURE_VOICE_BUBU || env.AZURE_VOICE_NUBI) || 'es-CO-SalomeNeural', pitch: '+0%' },
+    eleven: { voice: (env.ELEVEN_VOICE_MOMO || env.ELEVEN_VOICE_BUBU || env.ELEVEN_VOICE_NUBI), stability: 0.5, style: 0 },
   },
 };
 
@@ -390,8 +390,10 @@ async function tts(botId, text) {
     headers: { 'xi-api-key': env.ELEVEN_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({
       text,
-      model_id: env.ELEVEN_MODEL || 'eleven_flash_v2_5', // el más rápido de ElevenLabs
-      voice_settings: { stability: e.stability, similarity_boost: 0.8, style: e.style, use_speaker_boost: true, speed: speedOf(b.speed) },
+      // Flash v2.5: el más rápido. Para la máxima calidad: ELEVEN_MODEL=eleven_multilingual_v2 (tarda un poco más).
+      model_id: env.ELEVEN_MODEL || 'eleven_flash_v2_5',
+      // voz natural y estable: sin «estilo» exagerado (distorsiona) y velocidad casi normal (más lento mete ruidos)
+      voice_settings: { stability: e.stability, similarity_boost: 0.75, style: e.style, use_speaker_boost: true, speed: speedOf(b.speed) },
     }),
   });
   if (!r.ok) throw new Error(`ElevenLabs TTS ${r.status}`);

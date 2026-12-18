@@ -361,7 +361,7 @@ const IMG={"b1_back": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOIAAAFCCAY
 
 {
 const BOTS=[
- {id:'b1',av:'34%',mouth:[132.5,178,16,.3],name:'Pipo',traits:'Energético · Vivaz · Alegre',voice:'airy',ttsRate:1.15,pitch:1.6,rate:.95,gender:'f',speed:120,
+ {id:'b1',av:'34%',mouth:[132.5,178,16,.3],name:'Pipo',traits:'Energético · Vivaz · Alegre',voice:'airy',ttsRate:1.15,pitch:1.15,rate:.95,gender:'f',speed:120,
   sz:{front:[228,322],q:[200,321],side:[140,321],back:[226,322]},
   persona:'Eres Pipo, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
   canned:['¡Hola! ¡Qué alegría oírte!','¡Me encanta! ¡Hágale pues!','¡Uy, qué emoción! Cuéntame más.','¡Eres lo máximo!']},
@@ -860,7 +860,7 @@ async function speak(b,t){
   const kick=setTimeout(()=>{if(cfg.engine!=='server'&&b.sp&&!b.sp.on){b.sp.on=true;b.sp.t0=performance.now()}},1800);
   const reset=()=>{b.sp.on=false;b.sp.pos=null;b.sp.t0=performance.now()};
   try{
-    if(cfg.engine==='server'){if(await serverSpeak(b,t)||b.sp.cut)return;reset();await nativeSpeak(b,t,{...cfg,voice:autoAssign()[b.id]||null})}
+    if(cfg.engine==='server'){if(await serverSpeak(b,t)||b.sp.cut)return;reset();await nativeSpeak(b,t,{...cfg,voice:autoAssign()[b.id]||null,pitch:1,rate:.95})}   /* respaldo: voz natural, sin cambiarle el tono */
     else if(cfg.engine==='claude'&&tts){if(await claudeSpeak(b,t,cfg)||b.sp.cut)return;reset();await nativeSpeak(b,t,cfg);}
     else{await nativeSpeak(b,t,cfg);if(!b.sp.heard&&tts&&!b.sp.cut){reset();await claudeSpeak(b,t,cfg)}}
     if(!b.sp.heard&&!b.sp.cut)status.textContent='No he podido reproducir la voz aquí. Sube el volumen o elige otra voz en «Voces».';
