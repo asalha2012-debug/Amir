@@ -883,7 +883,7 @@ const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAAC
 /* El audio NO pasa por Web Audio: así el sistema lo envía a donde esté la salida (TV, Bluetooth…).
    Para mover la boca se analiza una copia del sonido (captureStream) que no se reproduce. */
 /* volumen de cada voz (0 a 1): la voz de Niko sale más fuerte que la de Pipo, así que va más bajita */
-const VOL={b1:1,b2:0.65};
+const VOL={b1:1,b2:0.4};   /* Pipo ya está al máximo (1): para igualarlos, Niko va más bajito */
 function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto';a.volume=VOL[b.id]??1}
 function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if(!actx||!cs)return null;
     if(actx.state!=='running')actx.resume();
@@ -1029,9 +1029,9 @@ const fmtN=v=>v>=1000?'$'+Math.round(v).toLocaleString('es-CO'):String(Math.roun
 /* ----- magia ----- */
 const FX=document.createElement('div');FX.id='fx';document.body.append(FX);
 const SPC=['#1fd6d0','#b9a3ea','#8d5ce0','#7ff0ea','#ffffff'];
-function spark(x0,y0,x1,y1,o={}){if(reduce||FX.childElementCount>160)return;const e=document.createElement('i');
+function spark(x0,y0,x1,y1,o={}){if(reduce||FX.childElementCount>(o.cap||160))return;const e=document.createElement('i');
   if(Math.random()<(o.star??.35))e.className='st';const sz=o.size||(3+Math.random()*(e.className?9:5));
-  e.style.setProperty('--s',sz+'px');e.style.setProperty('--c',SPC[Math.random()*SPC.length|0]);FX.append(e);
+  e.style.setProperty('--s',sz+'px');const pal=o.colors||SPC;e.style.setProperty('--c',pal[Math.random()*pal.length|0]);FX.append(e);
   const mx=(x0+x1)/2+(Math.random()-.5)*(o.arc??160),my=Math.min(y0,y1)-(o.lift??(40+Math.random()*90));
   const k=o.frames||[{transform:`translate(${x0}px,${y0}px) scale(.3) rotate(0)`,opacity:0},{transform:`translate(${x0}px,${y0}px) scale(1)`,opacity:1,offset:.08},
     {transform:`translate(${mx}px,${my}px) scale(1.1) rotate(120deg)`,opacity:1,offset:.5},{transform:`translate(${x1}px,${y1}px) scale(.2) rotate(260deg)`,opacity:0}];
@@ -1063,6 +1063,18 @@ function celebrate(){const r=board.getBoundingClientRect(),cx=r.left+r.width/2,c
       {transform:`translate(${cx}px,${cy}px) scale(.3)`,opacity:0},{transform:`translate(${cx+dx*.5}px,${cy-up}px) scale(1) rotate(180deg)`,opacity:1,offset:.35},
       {transform:`translate(${cx+dx}px,${cy-up*.3+innerHeight*.5}px) scale(.8) rotate(540deg)`,opacity:0}]})}
   const m=BOTS.find(x=>x.mute);if(m&&m.state!=='drag'){setFace(m,'emocionado',2600);m.act={k:'rebotar',t0:performance.now(),keep:1}}}
+/* ¡fiesta! confeti y estrellas en TODA la pantalla cuando el niño acierta */
+const FIESTA=['#ffc800','#ff4d8d','#00d1c1','#8d5ce0','#ff8a00','#3db8ff','#5ad15a'];
+function fiesta(){if(reduce)return;const W0=innerWidth,H0=innerHeight;
+  for(let i=0;i<110;i++){const x=Math.random()*W0,sw=(Math.random()-.5)*160,sz=7+Math.random()*12,d=1900+Math.random()*1300;   /* lluvia de confeti */
+    spark(x,-30,0,0,{cap:400,colors:FIESTA,star:.45,size:sz,delay:Math.random()*900,dur:d,frames:[
+      {transform:`translate(${x}px,-30px) rotate(0)`,opacity:1},{transform:`translate(${x+sw}px,${H0*.5}px) rotate(${300+Math.random()*300}deg)`,opacity:1,offset:.55},
+      {transform:`translate(${x-sw*.5}px,${H0+40}px) rotate(${700+Math.random()*400}deg)`,opacity:.2}]})}
+  for(const side of[0,1])for(let i=0;i<40;i++){const x0=side?W0+10:-10,y0=H0*.85,tx=side?W0*(.25+Math.random()*.5):W0*(.25+Math.random()*.5),ty=H0*(.1+Math.random()*.35),sz=6+Math.random()*11;   /* cañones desde las esquinas */
+    spark(x0,y0,0,0,{cap:400,colors:FIESTA,star:.6,size:sz,delay:Math.random()*350,dur:1500+Math.random()*900,frames:[
+      {transform:`translate(${x0}px,${y0}px) scale(.4)`,opacity:0},{transform:`translate(${tx}px,${ty}px) scale(1.1) rotate(220deg)`,opacity:1,offset:.45},
+      {transform:`translate(${tx+(side?-60:60)}px,${ty+H0*.45}px) scale(.7) rotate(520deg)`,opacity:0}]})}
+  for(let k=0;k<5;k++)setTimeout(()=>burst(W0*(.15+Math.random()*.7),H0*(.15+Math.random()*.4),16,110),150+k*260)}   /* fuegos artificiales */
 function slide(html,from){const old=[...bi.querySelectorAll('.slide')];
   const put=()=>{old.forEach(o=>o.remove());bi.insertAdjacentHTML('beforeend',`<div class="slide">${html}</div>`);const el=bi.lastElementChild;
     el.querySelectorAll('.chart path').forEach((p,i)=>p.style.animationDelay=(.25+i*.18)+'s');
@@ -1518,7 +1530,7 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
       const body=JSON.stringify({bot:b.id,juego:g.game,nivel:LVN[g.lv]||'',nombre:TV.kid||'',historial:g.hist.slice(-10),emocion:EMO,...rest});
       if(b.state==='idle'||b.state==='walk')bubble(b,'…');
       for(let t=0;t<2;t++){try{const r=await fetch('api/turn',{method:'POST',headers:{'Content-Type':'application/json'},body});chk();
-          if(r.ok){const j=await r.json().catch(()=>null);if(j&&j.dice){preload(b,j.dice);status.textContent='';return j}}
+          if(r.ok){const j=await r.json().catch(()=>null);if(j&&j.dice){j.dice.split('||').map(x=>x.trim()).filter(Boolean).forEach(x=>preload(b,x));status.textContent='';return j}}
           if(r.status===429)await wait(2500)}catch(e){if(e instanceof Stop)throw e}chk()}
       if(b.state!=='talk')bubble(b,null);
       status.textContent='Los bots no pudieron pensar ahora. Revisa la conexión o la clave de Claude.';return null},
@@ -1544,7 +1556,7 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
       if(+x.dataset.i===i){x.classList.add('lit');x.classList.remove('dim');const r=x.getBoundingClientRect();if(r.width)burst(r.left+r.width/2,r.top+r.height/2,12,70)}
       else if(dim)x.classList.add('dim')})},
     dim(){const s=slideEl();if(s)s.querySelectorAll('.it').forEach(x=>{x.classList.add('dim');x.classList.remove('lit')})},
-    cheer(){celebrate()}};
+    cheer(){celebrate();fiesta()}};
   return g};
 const it=(e,i,s)=>`<span class="it" data-i="${i}" style="--s:${s||150}px;--fd:${(-i*.45).toFixed(2)}s">${em3(e)}</span>`;
 const row=(x,cls)=>`<div class="krow ${cls||''}">${x}</div>`;
@@ -1560,39 +1572,45 @@ const LVN={1:'fácil',2:'medio',3:'difícil'};
 async function play(g,G){g.game=G.T;let intro=!G.start,pend=null;
   if(G.start){const b=g.next();await G.start(b);g.hand=b}
   const head=()=>{const p=g.leadTxt()+(intro?`Presenta el juego «${G.T.split(' ').slice(1).join(' ')}» en una frase cortita: ${G.intro} Después, `:'');intro=false;return p};
-  /* FLUJO RÁPIDO: después de cada frase de Pipo o Niko el micrófono se abre enseguida.
-     El bot que evalúa celebra en pocas palabras y, en la MISMA frase, hace la siguiente pregunta (la pantalla cambia antes de que hable).
+  /* pregunta mientras cambia el lienzo: la imagen nueva aparece a la vez que el bot habla */
+  const askNew=async(b,rd,r)=>{const sh=rd.show();await g.speak(b,r,{onStart:rd.during});await sh};
+  /* SECUENCIA AL RESPONDER (la pide la dueña):
+     1) el lienzo NO cambia: el bot celebra con mucha alegría y hay fiesta en toda la pantalla;
+     2) se espera 1 segundo;
+     3) el mismo bot pregunta lo siguiente mientras el lienzo cambia a la imagen nueva; enseguida se abre el micrófono.
      Momo nunca toma turno: reacciona en paralelo. */
   let rd=G.round(0);
   for(let k=0;rd&&(pend||(k<ROUNDS&&g.more(k)));k++){
     let b,q;
     if(pend){b=pend.b;q=pend.q;pend=null}
-    else{b=g.next();await rd.show();
-      q=await g.ai(b,{tarea:head()+rd.pregunta,pantalla:rd.pantalla,onStart:rd.during});
-      if(!q){await g.pause(800);rd=G.round(k+1);continue}}
+    else{b=g.next();
+      q=await g.fetch(b,{tarea:head()+rd.pregunta,pantalla:rd.pantalla});
+      if(!q){await g.pause(800);rd=G.round(k+1);continue}
+      await askNew(b,rd,q)}
     const nx=k+1<ROUNDS&&g.more(k+1)?G.round(k+1):null;
-    const go=nx?`y enseguida, en la misma frase, ${nx.pregunta} (la pantalla ya cambió: ${nx.pantalla})`:'. No hagas preguntas';
+    const two=nx?`. Luego escribe «||» y después ${nx.pregunta} (esa pregunta es sobre la imagen nueva: ${nx.pantalla})`:'. No hagas preguntas';
+    const CEL='celébralo con MUCHÍSIMA alegría en 3 a 6 palabras, repitiendo la respuesta';
     let who=b;
     for(let a=0;a<3;a++){
       const said=await g.listen(rd.ok,rd.J);
-      if(!a&&rd.reveal)Promise.resolve().then(rd.reveal).catch(()=>{});   /* el lienzo muestra la respuesta mientras el bot ya piensa */
+      if(!a&&rd.reveal)Promise.resolve().then(rd.reveal).catch(()=>{});   /* el lienzo muestra la respuesta mientras el bot piensa */
       if(!a)who=other(b);   /* responde el otro bot: así entre dos turnos del niño habla uno solo */
-      const last=a===2,joinOk=!rd.okTask&&!!nx,joinFail=last&&!rd.failTask&&!!nx;
-      const okT=rd.okTask||`celébralo en 2 a 4 palabras, repitiendo la respuesta ${go}`;
+      const last=a===2;
+      const okT=rd.okTask||CEL+two;
       const failT=!last?'dile con cariño la respuesta correcta en pocas palabras y pídele que la diga contigo (termina invitándolo a decirla)'
-        :rd.failTask?rd.failTask:`dile con cariño la respuesta correcta en pocas palabras ${go}`;
+        :rd.failTask?rd.failTask:'dile con cariño la respuesta correcta en pocas palabras'+two;
       const r=await g.fetch(who,{tarea:`Evalúa lo que respondió el niño. Si es correcto: ${okT}. Si no es correcto o no respondió: ${failT}.`,
         pantalla:rd.pantalla,pregunta:q.dice,esperado:rd.esperado,nino_dijo:said});
       if(!r)break;
-      const ok=r.resultado==='correcto',moves=ok?joinOk:joinFail;
-      if(ok)g.cheer();
-      if((ok||last)&&!nx&&!(ok?rd.okTask:rd.failTask)){   /* última ronda del juego: la celebración va en la misma frase que presenta lo que sigue */
-        g.hand=who;g.lead=ok?`el niño respondió bien («${rd.esperado}»): celébralo en 2 a 4 palabras`:`el niño no acertó: dile con cariño, en pocas palabras, que era «${rd.esperado}»`;
-        if(rd.after)await rd.after(ok,who);break}
-      if(moves)await nx.show();   /* la siguiente pantalla aparece antes de la pregunta */
-      await g.speak(who,r,{react:true,onStart:moves?nx.during:(last&&!ok?rd.onFail:null)});
-      if(moves){pend={b:who,q:r};break}
-      if(ok||last){g.hand=who;if(rd.after)await rd.after(ok,who);break}}
+      const ok=r.resultado==='correcto',final=ok||last,joined=final&&!!nx&&!(ok?rd.okTask:rd.failTask);
+      const[p1,p2]=r.dice.split('||').map(x=>x.trim());
+      if(ok)g.cheer();   /* fiesta en toda la pantalla mientras celebra */
+      await g.speak(who,{...r,dice:p1||r.dice},{react:true,onStart:last&&!ok?rd.onFail:null});
+      if(joined){await wait(1000);g.chk();
+        let q2=p2?{...r,dice:p2,momo:null}:await g.fetch(who,{tarea:nx.pregunta,pantalla:nx.pantalla});   /* si la IA no separó la pregunta, se le pide aparte */
+        if(q2){await askNew(who,nx,q2);pend={b:who,q:q2}}else g.hand=who;
+        break}
+      if(final){g.hand=who;if(rd.after)await rd.after(ok,who);else if(ok)await wait(1000);break}}
     if(!pend&&!g.hand)g.hand=who;
     rd=nx}}
 const other=b=>b===PIPO?NIKO:PIPO;
@@ -1707,8 +1725,9 @@ async function gAnimales(g){const T='🐮 Animales',L=g.lv,list=noRep(L===1?ANI.
     return{show:()=>g.show(T,row(it(e,0,210))),pantalla:`Se ve ${n}.`,pregunta:'pregúntale quién es este animal (no digas su nombre).',
       esperado:n,ok:re,reveal:()=>g.lit(0),
       okTask:`celébralo y luego pregúntale cómo hace ${n} (tú NO hagas el sonido)`,
-      after:async(ok,who)=>{if(!ok)return;await g.sound();
-        g.hand=other(who);g.lead=`el niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}: felicítalo en 2 a 4 palabras, sin imitar tú el sonido`}}}})}
+      after:async(ok,who)=>{if(!ok)return;await g.sound();const n2=other(who);g.cheer();
+        await g.ai(n2,{tarea:`El niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}. Celébralo con MUCHÍSIMA alegría en 3 a 6 palabras, sin imitar tú el sonido. No hagas preguntas.`,pantalla:`Se ve ${n}.`,react:true});
+        await wait(1000);g.hand=n2}}}})}
 
 /* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ----------
    N1: 3 movimientos sencillos · N2: 4 movimientos · N3: 3 retos de dos movimientos seguidos */

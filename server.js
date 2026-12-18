@@ -149,6 +149,7 @@ const TURN_SCHEMA = {
 };
 const TURN_RULES = `Estás en el televisor dirigiendo un juego con tus amigos. Te toca hablar a ti: una sola intervención.
 - Lo más corto posible: máximo 15 palabras, frases cortitas y muy claras para un niño de 3 a 5 años. Preguntas cortas y directas. Nada de explicaciones largas ni rodeos.
+- Si la TAREA pide escribir «||», escríbelo tal cual para separar las dos partes (primero la celebración, después la pregunta); cada parte máximo 12 palabras.
 - Haz exactamente lo que pide la TAREA, hablando de lo que hay en la PANTALLA. No inventes otras cosas en la pantalla.
 - Si la tarea pide una pregunta, termina con esa pregunta: así el niño sabe que le toca. Nunca agregues «ahora dilo tú» ni «te toca» después de la pregunta.
 - Nunca imites sonidos de animales ni ruidos con tu voz (nada de «muuu», «guau», «miau», «grrr»).
