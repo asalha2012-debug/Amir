@@ -894,7 +894,8 @@ function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if
 const PRE=new Map();
 /* emoción de las voces (1 tranquilas … 10 muy emocionadas): fija en 7. Cambia cómo suena la voz y cómo escribe la IA. */
 const EMO=7;
-const ttsURL=(b,t)=>'api/tts?bot='+b.id+'&emo='+EMO+'&v=16&text='+encodeURIComponent(t);
+const EMOX=new Map();   /* frases de celebración: la voz va al máximo de emoción */
+const ttsURL=(b,t)=>'api/tts?bot='+b.id+'&emo='+(EMOX.get(t)||EMO)+'&v=16&text='+encodeURIComponent(t);
 function preload(b,t){if(!SRV.tts||b.mute)return;const k=b.id+'|'+EMO+'|'+t;if(PRE.has(k))return;PRE.set(k,ttsURL(b,t));
   fetch(PRE.get(k)).then(r=>r.ok?r.blob():null).then(bl=>{if(bl&&PRE.has(k))PRE.set(k,URL.createObjectURL(bl))}).catch(()=>{})}
 function serverSpeak(b,t){return new Promise(res=>{
@@ -1064,6 +1065,13 @@ function celebrate(){const r=board.getBoundingClientRect(),cx=r.left+r.width/2,c
       {transform:`translate(${cx+dx}px,${cy-up*.3+innerHeight*.5}px) scale(.8) rotate(540deg)`,opacity:0}]})}
   const m=BOTS.find(x=>x.mute);if(m&&m.state!=='drag'){setFace(m,'emocionado',2600);m.act={k:'rebotar',t0:performance.now(),keep:1}}}
 /* ¡fiesta! confeti y estrellas en TODA la pantalla cuando el niño acierta */
+/* 🔔 campanitas mágicas: suenan con la animación de celebración (se generan en el navegador, sin archivos) */
+function campanitas(){try{if(!actx)return;if(actx.state!=='running')actx.resume().catch(()=>{});
+  const mf=m=>440*Math.pow(2,(m-69)/12),t0=actx.currentTime+.02,out=actx.createGain();out.gain.value=.55;out.connect(actx.destination);
+  [72,74,76,79,81,84,86,88,91,96].forEach((m,i)=>{const t=t0+i*.055;
+    for(const[h,a]of[[1,1],[2.76,.35],[5.4,.15]]){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=mf(m)*h;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13*a,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+.9);o.connect(g);g.connect(out);o.start(t);o.stop(t+.95)}});
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},2000)}catch(e){}}
 const FIESTA=['#ffc800','#ff4d8d','#00d1c1','#8d5ce0','#ff8a00','#3db8ff','#5ad15a'];
 function fiesta(){if(reduce)return;const W0=innerWidth,H0=innerHeight;
   for(let i=0;i<110;i++){const x=Math.random()*W0,sw=(Math.random()-.5)*160,sz=7+Math.random()*12,d=1900+Math.random()*1300;   /* lluvia de confeti */
@@ -1526,11 +1534,12 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
     game:'',hist:[],
     leadTxt(){const l=g.lead;g.lead=null;return l?`Primero, ${l}. `:''},
     /* pide a Claude lo que dice este bot (con un reintento); mientras piensa, el bot muestra «…» */
-    async fetch(b,o){chk();const{react,onStart,...rest}=o;
+    async fetch(b,o){chk();const{react,onStart,fiesta:fst,...rest}=o;
       const body=JSON.stringify({bot:b.id,juego:g.game,nivel:LVN[g.lv]||'',nombre:TV.kid||'',historial:g.hist.slice(-10),emocion:EMO,...rest});
       if(b.state==='idle'||b.state==='walk')bubble(b,'…');
       for(let t=0;t<2;t++){try{const r=await fetch('api/turn',{method:'POST',headers:{'Content-Type':'application/json'},body});chk();
-          if(r.ok){const j=await r.json().catch(()=>null);if(j&&j.dice){j.dice.split('||').map(x=>x.trim()).filter(Boolean).forEach(x=>preload(b,x));status.textContent='';return j}}
+          if(r.ok){const j=await r.json().catch(()=>null);if(j&&j.dice){if(fst||j.resultado==='correcto'){const c=j.dice.split('||')[0].trim();EMOX.set(c,10);if(EMOX.size>60)EMOX.delete(EMOX.keys().next().value)}
+            j.dice.split('||').map(x=>x.trim()).filter(Boolean).forEach(x=>preload(b,x));status.textContent='';return j}}
           if(r.status===429)await wait(2500)}catch(e){if(e instanceof Stop)throw e}chk()}
       if(b.state!=='talk')bubble(b,null);
       status.textContent='Los bots no pudieron pensar ahora. Revisa la conexión o la clave de Claude.';return null},
@@ -1556,7 +1565,7 @@ const kit=()=>{const tok=GT,chk=()=>{if(tok!==GT||!CUR)throw new Stop()};
       if(+x.dataset.i===i){x.classList.add('lit');x.classList.remove('dim');const r=x.getBoundingClientRect();if(r.width)burst(r.left+r.width/2,r.top+r.height/2,12,70)}
       else if(dim)x.classList.add('dim')})},
     dim(){const s=slideEl();if(s)s.querySelectorAll('.it').forEach(x=>{x.classList.add('dim');x.classList.remove('lit')})},
-    cheer(){celebrate();fiesta()}};
+    cheer(){celebrate();fiesta();campanitas()}};
   return g};
 const it=(e,i,s)=>`<span class="it" data-i="${i}" style="--s:${s||150}px;--fd:${(-i*.45).toFixed(2)}s">${em3(e)}</span>`;
 const row=(x,cls)=>`<div class="krow ${cls||''}">${x}</div>`;
@@ -1589,7 +1598,7 @@ async function play(g,G){g.game=G.T;let intro=!G.start,pend=null;
       await askNew(b,rd,q)}
     const nx=k+1<ROUNDS&&g.more(k+1)?G.round(k+1):null;
     const two=nx?`. Luego escribe «||» y después ${nx.pregunta} (esa pregunta es sobre la imagen nueva: ${nx.pantalla})`:'. No hagas preguntas';
-    const CEL='celébralo con MUCHÍSIMA alegría en 3 a 6 palabras, repitiendo la respuesta';
+    const CEL='celébralo como una gran fiesta, con MUCHÍSIMA emoción, en 3 a 6 palabras, repitiendo la respuesta (por ejemplo «¡Siiiií! ¡Rojo! ¡Bravo!» o «¡Yupiii, lo lograste!»)';
     let who=b;
     for(let a=0;a<3;a++){
       const said=await g.listen(rd.ok,rd.J);
@@ -1726,7 +1735,7 @@ async function gAnimales(g){const T='🐮 Animales',L=g.lv,list=noRep(L===1?ANI.
       esperado:n,ok:re,reveal:()=>g.lit(0),
       okTask:`celébralo y luego pregúntale cómo hace ${n} (tú NO hagas el sonido)`,
       after:async(ok,who)=>{if(!ok)return;await g.sound();const n2=other(who);g.cheer();
-        await g.ai(n2,{tarea:`El niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}. Celébralo con MUCHÍSIMA alegría en 3 a 6 palabras, sin imitar tú el sonido. No hagas preguntas.`,pantalla:`Se ve ${n}.`,react:true});
+        await g.ai(n2,{tarea:`El niño acaba de hacer (o intentar) el sonido ${n.replace(/^el /,"del ").replace(/^la /,"de la ")}. Celébralo como una gran fiesta, con MUCHÍSIMA emoción, en 3 a 6 palabras (por ejemplo «¡Siiiií! ¡Bravo!»), sin imitar tú el sonido. No hagas preguntas.`,pantalla:`Se ve ${n}.`,react:true,fiesta:true});
         await wait(1000);g.hand=n2}}}})}
 
 /* ---------- 6. ¡a moverse! («Pipo dice…» / «Niko dice…») ----------
